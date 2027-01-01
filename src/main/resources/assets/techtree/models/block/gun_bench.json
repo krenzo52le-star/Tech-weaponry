@@ -1,0 +1,1 @@
+{"parent": "block/cube", "textures": {"up": "techtree:blocks/gun_bench_top", "down": "techtree:blocks/gun_bench_bottom", "north": "techtree:blocks/gun_bench_front", "south": "techtree:blocks/gun_bench_front", "east": "techtree:blocks/gun_bench_side", "west": "techtree:blocks/gun_bench_side", "particle": "techtree:blocks/gun_bench_side"}}

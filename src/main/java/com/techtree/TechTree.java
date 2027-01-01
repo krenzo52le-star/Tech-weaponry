@@ -14,11 +14,12 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.3")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.4")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -32,6 +33,17 @@ public class TechTree {
     public static final Item LEAD_INGOT = item("lead_ingot");
     public static final Item LEAD_BALL = item("lead_ball");
     public static final Item CARTRIDGE = item("cartridge");
+    public static final Item BARREL_BLANK = item("barrel_blank");
+    public static final Item HOT_BARREL_BLANK = item("hot_barrel_blank").setMaxStackSize(1);
+    public static final Item BARREL = item("barrel");
+    public static final Item STOCK = item("stock");
+    public static final Item FLINTLOCK = item("flintlock");
+    public static final Item FURNITURE = item("furniture");
+    public static final Block GUN_BENCH = new BlockGunBench();
+
+    @Mod.Instance(ID)
+    public static TechTree instance;
+
     public static final Block SULFUR_ORE = new BlockModOre("sulfur_ore", SULFUR);
     public static final Block SALTPETER_ORE = new BlockModOre("saltpeter_ore", SALTPETER);
     public static final Block LEAD_ORE = new BlockModOre("lead_ore", null);
@@ -41,11 +53,12 @@ public class TechTree {
     }
 
     private static Block[] ores() {
-        return new Block[] {SULFUR_ORE, SALTPETER_ORE, LEAD_ORE};
+        return new Block[] {SULFUR_ORE, SALTPETER_ORE, LEAD_ORE, GUN_BENCH};
     }
 
     private static Item[] plainItems() {
-        return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, MUSKET};
+        return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
+                BARREL, STOCK, FLINTLOCK, FURNITURE, MUSKET};
     }
 
     @Mod.EventHandler
@@ -56,6 +69,8 @@ public class TechTree {
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         if (e.getSide().isClient()) TechTreeKeys.register();
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
+        GameRegistry.addSmelting(BARREL_BLANK, new ItemStack(HOT_BARREL_BLANK), 0.5F);
         GameRegistry.addSmelting(LEAD_ORE, new ItemStack(LEAD_INGOT), 0.7F);
     }
 

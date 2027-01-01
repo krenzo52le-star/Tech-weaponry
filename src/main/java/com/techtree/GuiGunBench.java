@@ -1,0 +1,44 @@
+package com.techtree;
+
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.renderer.GlStateManager;
+
+public class GuiGunBench extends GuiContainer {
+    private static final String[] LABELS = {"1", "2", "3", "4"};
+
+    public GuiGunBench(ContainerGunBench container) {
+        super(container);
+    }
+
+    @Override
+    public void drawScreen(int mx, int my, float pt) {
+        drawDefaultBackground();
+        super.drawScreen(mx, my, pt);
+        renderHoveredToolTip(mx, my);
+    }
+
+    @Override
+    protected void drawGuiContainerBackgroundLayer(float pt, int mx, int my) {
+        GlStateManager.color(1F, 1F, 1F, 1F);
+        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, 0xFF1A262C);
+        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + 2, 0xFF8FD6C0);
+        for (net.minecraft.inventory.Slot slot : inventorySlots.inventorySlots) {
+            int x = guiLeft + slot.xPos, y = guiTop + slot.yPos;
+            drawRect(x - 1, y - 1, x + 17, y + 17, 0xFF3A5058);
+            drawRect(x, y, x + 16, y + 16, 0xFF101A1E);
+        }
+        fontRenderer.drawString(">", guiLeft + 119, guiTop + 39, 0x8FD6C0);
+    }
+
+    @Override
+    protected void drawGuiContainerForegroundLayer(int mx, int my) {
+        fontRenderer.drawString("Оружейный верстак", 8, 8, 0xE0A95A);
+        String[] names = {"Ствол", "Ложа", "Замок", "Фурн."};
+        for (int i = 0; i < 4; i++) {
+            int w = fontRenderer.getStringWidth(LABELS[i]);
+            fontRenderer.drawString(LABELS[i], 25 + i * 24 - w / 2, 24, 0x8A9AA0);
+        }
+        fontRenderer.drawString(names[0] + ", " + names[1].toLowerCase() + ", " + names[2].toLowerCase()
+                + ", фурнитура", 8, 58, 0x8A9AA0);
+    }
+}

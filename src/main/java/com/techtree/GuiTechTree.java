@@ -4,7 +4,9 @@ import java.io.IOException;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
@@ -17,7 +19,8 @@ public class GuiTechTree extends GuiScreen {
     private static final String[] CODES = {"su", "eu", "us"};
     private static final int COLS = 3, ROWS = 6, COL_W = 120, ROW = 50;
     private static final int NODE_X = 20, NODE_Y = 10, NODE_W = 100, NODE_H = 32;
-    private static final String[] STEPS = {"Печь", "Пули", "Порох", "Патрон"};
+    private static final String[] PAGES = {"Мушкет", "Ствол", "Патрон"};
+    private int page;
 
     private int nation = 1;
     private boolean selected = true, dragging;
@@ -75,20 +78,38 @@ public class GuiTechTree extends GuiScreen {
         drawRect(px, y0, width - 6, y1, 0xFF1A262C);
         ItemStack hover = ItemStack.EMPTY;
         if (nation == 1 && selected) {
-            fontRenderer.drawSplitString("Мушкет Шарлевиль 1717", px + 6, y0 + 5, 118, 0xE0A95A);
+            fontRenderer.drawString("Шарлевиль 1717", px + 6, y0 + 5, 0xE0A95A);
+            for (int i = 0; i < PAGES.length; i++) {
+                int x = px + 3 + i * 42;
+                drawRect(x, y0 + 16, x + 40, y0 + 28, i == page ? 0xFF21433D : 0xFF101A1E);
+                fontRenderer.drawString(PAGES[i], x + 20 - fontRenderer.getStringWidth(PAGES[i]) / 2, y0 + 18,
+                        i == page ? 0x8FD6C0 : 0x8A9AA0);
+            }
             RenderHelper.enableGUIStandardItemLighting();
-            for (int r = 0; r < 4; r++) {
-                int y = y0 + 28 + r * 28;
-                fontRenderer.drawString(STEPS[r], px + 6, y, 0x8A9AA0);
-                ItemStack[] in = inputs(r);
+            Row[] rows = rows(page);
+            for (int r = 0; r < rows.length; r++) {
+                int y = y0 + 31 + r * 28;
+                fontRenderer.drawString(rows[r].label, px + 6, y, 0x8A9AA0);
                 int x = px + 6;
-                for (ItemStack stack : in) {
+                for (ItemStack stack : rows[r].in) {
                     if (slot(stack, x, y + 9, mx, my)) hover = stack;
                     x += 18;
                 }
                 fontRenderer.drawString(">", x + 2, y + 14, 0x8FD6C0);
-                ItemStack out = output(r);
-                if (slot(out, x + 11, y + 9, mx, my)) hover = out;
+                if (slot(rows[r].out, x + 11, y + 9, mx, my)) hover = rows[r].out;
+            }
+            if (page == 1) {
+                // shaped recipe of the bench itself
+                ItemStack i = new ItemStack(Items.IRON_INGOT), w = new ItemStack(Blocks.PLANKS);
+                ItemStack[] grid = {i, i, i, w, new ItemStack(Blocks.CRAFTING_TABLE), w, w, ItemStack.EMPTY, w};
+                int top = y0 + 31 + rows.length * 28;
+                fontRenderer.drawString("Верстак", px + 6, top, 0x8A9AA0);
+                for (int n = 0; n < 9; n++) {
+                    if (slot(grid[n], px + 6 + n % 3 * 18, top + 9 + n / 3 * 18, mx, my)) hover = grid[n];
+                }
+                fontRenderer.drawString(">", px + 62, top + 32, 0x8FD6C0);
+                ItemStack bench = new ItemStack(TechTree.GUN_BENCH);
+                if (slot(bench, px + 71, top + 27, mx, my)) hover = bench;
             }
             RenderHelper.disableStandardItemLighting();
         } else {
@@ -108,25 +129,48 @@ public class GuiTechTree extends GuiScreen {
         drawRect(x - 1, bottom - 2, x + 1, bottom - 1, 0xFF5F7F8A);
     }
 
-    private static ItemStack[] inputs(int step) {
-        ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);
-        switch (step) {
-            case 0: return new ItemStack[] {new ItemStack(TechTree.LEAD_ORE)};
-            case 1: return new ItemStack[] {new ItemStack(TechTree.LEAD_INGOT)};
-            case 2: return new ItemStack[] {new ItemStack(TechTree.SALTPETER), new ItemStack(TechTree.SALTPETER),
-                    new ItemStack(TechTree.SULFUR), charcoal};
-            default: return new ItemStack[] {new ItemStack(Items.PAPER), new ItemStack(TechTree.BLACK_POWDER),
-                    new ItemStack(TechTree.LEAD_BALL)};
+    private static final class Row {
+        final String label;
+        final ItemStack out;
+        final ItemStack[] in;
+
+        Row(String label, ItemStack out, ItemStack... in) {
+            this.label = label;
+            this.out = out;
+            this.in = in;
         }
     }
 
-    private static ItemStack output(int step) {
-        switch (step) {
-            case 0: return new ItemStack(TechTree.LEAD_INGOT);
-            case 1: return new ItemStack(TechTree.LEAD_BALL, 6);
-            case 2: return new ItemStack(TechTree.BLACK_POWDER, 4);
-            default: return new ItemStack(TechTree.CARTRIDGE);
+    private static ItemStack one(Item item) {
+        return new ItemStack(item);
+    }
+
+    private static Row[] rows(int page) {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
+        ItemStack stick = new ItemStack(Items.STICK);
+        if (page == 0) {
+            return new Row[] {
+                new Row("Ствол: наковальня", one(TechTree.BARREL), one(TechTree.HOT_BARREL_BLANK), stick),
+                new Row("Ложа", one(TechTree.STOCK), new ItemStack(Blocks.PLANKS, 4, 5)),
+                new Row("Замок", one(TechTree.FLINTLOCK), new ItemStack(Items.FLINT), iron,
+                        new ItemStack(Items.IRON_NUGGET, 2)),
+                new Row("Фурнитура", one(TechTree.FURNITURE), new ItemStack(Items.IRON_NUGGET, 2),
+                        new ItemStack(Items.STICK, 2)),
+                new Row("Сборка на верстаке", one(TechTree.MUSKET), one(TechTree.BARREL), one(TechTree.STOCK),
+                        one(TechTree.FLINTLOCK), one(TechTree.FURNITURE))};
         }
+        if (page == 1) {
+            return new Row[] {
+                new Row("Заготовка", one(TechTree.BARREL_BLANK), new ItemStack(Items.IRON_INGOT, 3)),
+                new Row("Печь", one(TechTree.HOT_BARREL_BLANK), one(TechTree.BARREL_BLANK))};
+        }
+        return new Row[] {
+            new Row("Печь", one(TechTree.LEAD_INGOT), new ItemStack(TechTree.LEAD_ORE)),
+            new Row("Пули", new ItemStack(TechTree.LEAD_BALL, 6), one(TechTree.LEAD_INGOT)),
+            new Row("Порох", new ItemStack(TechTree.BLACK_POWDER, 4), one(TechTree.SALTPETER), one(TechTree.SALTPETER),
+                    one(TechTree.SULFUR), new ItemStack(Items.COAL, 1, 1)),
+            new Row("Патрон", one(TechTree.CARTRIDGE), new ItemStack(Items.PAPER), one(TechTree.BLACK_POWDER),
+                    one(TechTree.LEAD_BALL))};
     }
 
     /** Draws an item slot and tells whether the mouse is over it. */
@@ -152,6 +196,10 @@ public class GuiTechTree extends GuiScreen {
     protected void mouseClicked(int x, int y, int button) throws IOException {
         super.mouseClicked(x, y, button);
         if (button != 0) return;
+        int px = right() + 4;
+        if (nation == 1 && selected && y >= 48 && y < 60 && x >= px + 3 && x < px + 129) {
+            page = (x - px - 3) / 42;
+        }
         int tw = (width - 12) / 3;
         if (y >= 6 && y < 28) {
             nation = MathHelper.clamp((x - 6) / tw, 0, 2);

@@ -17,14 +17,14 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.1")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.2")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
     public static final CreativeTabs TAB = new TechTreeTab();
     public static final Item SULFUR = new Item().setRegistryName(ID, "sulfur").setTranslationKey(ID + ".sulfur")
             .setCreativeTab(TAB);
-    public static final Item MUSKET = new Item().setRegistryName(ID, "charleville_1717")
+    public static final Item MUSKET = new ItemMusket().setRegistryName(ID, "charleville_1717")
             .setTranslationKey(ID + ".charleville_1717").setMaxStackSize(1).setCreativeTab(TAB);
     public static final Block SULFUR_ORE = new BlockSulfurOre();
 

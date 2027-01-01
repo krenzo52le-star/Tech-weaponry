@@ -1,0 +1,134 @@
+package com.techtree;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.RenderSpecificHandEvent;
+import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
+
+/** First person view of the musket: moving parts and the player's own arms. */
+@Mod.EventBusSubscriber(modid = TechTree.ID, value = Side.CLIENT)
+public class MusketRenderer {
+    private static final String[] PARTS = {"body", "cock", "frizzen", "rod", "cart"};
+    private static final float SCALE = 0.68F;
+
+    private static ResourceLocation part(String name) {
+        return new ResourceLocation(TechTree.ID, "musket_" + name);
+    }
+
+    @SubscribeEvent
+    public static void models(ModelRegistryEvent e) {
+        ResourceLocation[] all = new ResourceLocation[PARTS.length + 1];
+        all[0] = TechTree.MUSKET.getRegistryName();
+        for (int i = 0; i < PARTS.length; i++) all[i + 1] = part(PARTS[i]);
+        ModelLoader.registerItemVariants(TechTree.MUSKET, all);
+    }
+
+    @SubscribeEvent
+    public static void hand(RenderSpecificHandEvent event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        AbstractClientPlayer player = mc.player;
+        ItemStack stack = player.getHeldItemMainhand();
+        if (stack.getItem() != TechTree.MUSKET) return;
+        event.setCanceled(true); // the musket takes both hands
+        if (event.getHand() != EnumHand.MAIN_HAND || player.isInvisible()) return;
+
+        NBTTagCompound tag = stack.getTagCompound();
+        int action = tag == null ? ItemMusket.NONE : tag.getByte("action");
+        boolean loaded = tag != null && tag.getBoolean("loaded");
+        float[] f;
+        if (action == ItemMusket.NONE) {
+            // idle: loaded = end of the reload, empty = end of the shot
+            f = MusketFrames.sample(loaded ? MusketFrames.RELOAD : MusketFrames.FIRE, 999F);
+        } else {
+            float t = mc.world.getTotalWorldTime() - tag.getLong("start") + event.getPartialTicks();
+            f = MusketFrames.sample(action == ItemMusket.RELOAD ? MusketFrames.RELOAD : MusketFrames.FIRE, t);
+        }
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0F, -event.getEquipProgress() * 0.6F, 0F);
+        GlStateManager.enableRescaleNormal();
+        GlStateManager.color(1F, 1F, 1F, 1F);
+
+        arm(mc, player, new Vec3d(f[7], f[8], f[9]), new Vec3d(1.25, -1.15, -0.35), true);
+        arm(mc, player, new Vec3d(f[10], f[11], f[12]), new Vec3d(-1.0, -1.25, -0.3), false);
+
+        mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(f[1], f[2], f[3]);
+        GlStateManager.rotate(f[4], 0F, 1F, 0F);
+        GlStateManager.rotate(f[5], 1F, 0F, 0F);
+        GlStateManager.rotate(f[6], 0F, 0F, 1F);
+        GlStateManager.scale(SCALE, SCALE, SCALE);
+        GlStateManager.rotate(90F, 0F, 1F, 0F);
+        // move the grip point (-6, 7.4, 8) of the model to the origin
+        GlStateManager.translate(14F / 16F, 0.6F / 16F, 0F);
+        draw(mc, stack, "body", 0F, 0F, 0F, 0F, 0F);
+        draw(mc, stack, "cock", -3.05F, 8.25F, f[13], 0F, 0F);
+        draw(mc, stack, "frizzen", -0.2F, 8.9F, f[14], 0F, 0F);
+        draw(mc, stack, "rod", 0F, 0F, 0F, f[15], f[16]);
+        GlStateManager.popMatrix();
+
+        if (f[17] > 0.5F) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(f[7], f[8] + 0.05F, f[9]);
+            GlStateManager.scale(SCALE, SCALE, SCALE);
+            draw(mc, stack, "cart", 0F, 0F, 0F, 0F, 0F);
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.disableRescaleNormal();
+        GlStateManager.popMatrix();
+    }
+
+    /** Draws one model part, rotated around a pivot (model units) and shifted. */
+    private static void draw(Minecraft mc, ItemStack stack, String name, float px, float py,
+                             float angle, float dx, float dy) {
+        IBakedModel model = mc.getRenderItem().getItemModelMesher().getModelManager()
+                .getModel(new ModelResourceLocation(part(name), "inventory"));
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(dx / 16F, dy / 16F, 0F);
+        if (angle != 0F) {
+            float x = (px - 8F) / 16F, y = (py - 8F) / 16F;
+            GlStateManager.translate(x, y, 0F);
+            GlStateManager.rotate(angle, 0F, 0F, 1F);
+            GlStateManager.translate(-x, -y, 0F);
+        }
+        mc.getRenderItem().renderItem(stack, model);
+        GlStateManager.popMatrix();
+    }
+
+    /** Puts the hand of the player's arm (with their skin) at "hand", pointing away from "shoulder". */
+    private static void arm(Minecraft mc, AbstractClientPlayer player, Vec3d hand, Vec3d shoulder, boolean right) {
+        Vec3d d = hand.subtract(shoulder).normalize();
+        RenderPlayer render = (RenderPlayer) mc.getRenderManager().<AbstractClientPlayer>getEntityRenderObject(player);
+        mc.getTextureManager().bindTexture(player.getLocationSkin());
+        boolean slim = "slim".equals(player.getSkinType());
+        // centre of the arm box and its pivot height in the player model, in pixels
+        float centre = right ? (slim ? -5.5F : -6F) : (slim ? 5.5F : 6F);
+        float pivotY = slim ? 2.5F : 2F;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(hand.x, hand.y, hand.z);
+        // turn the model's +Y axis (towards the hand) into direction d
+        float angle = (float) Math.toDegrees(Math.acos(d.y));
+        GlStateManager.rotate(angle, (float) d.z, 0F, (float) -d.x);
+        GlStateManager.scale(0.52F, 1.73F, 0.52F);
+        GlStateManager.translate(-centre / 16F, -(pivotY + 10F) / 16F, 0F);
+        if (right) render.renderRightArm(player);
+        else render.renderLeftArm(player);
+        GlStateManager.popMatrix();
+    }
+}

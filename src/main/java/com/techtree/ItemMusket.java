@@ -1,0 +1,126 @@
+package com.techtree;
+
+import java.util.List;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+
+/** Right click: fire if loaded, otherwise reload. The state lives in NBT so the client can animate it. */
+public class ItemMusket extends Item {
+    public static final int NONE = 0, RELOAD = 1, FIRE = 2;
+    private static final int RELOAD_TICKS = 210, FIRE_TICKS = 18, SHOT_TICK = 3;
+    private static final double RANGE = 80;
+
+    public static NBTTagCompound tag(ItemStack stack) {
+        if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
+        return stack.getTagCompound();
+    }
+
+    private static void start(NBTTagCompound tag, int action, World world) {
+        tag.setByte("action", (byte) action);
+        tag.setLong("start", world.getTotalWorldTime());
+    }
+
+    @Override
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (hand == EnumHand.MAIN_HAND && !world.isRemote) {
+            NBTTagCompound tag = tag(stack);
+            if (tag.getByte("action") == NONE) start(tag, tag.getBoolean("loaded") ? FIRE : RELOAD, world);
+        }
+        // FAIL: no vanilla "item used" dip and nothing happens with the off hand
+        return new ActionResult<>(EnumActionResult.FAIL, stack);
+    }
+
+    @Override
+    public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+        if (world.isRemote || !(entity instanceof EntityPlayer) || !stack.hasTagCompound()) return;
+        EntityPlayer player = (EntityPlayer) entity;
+        NBTTagCompound tag = stack.getTagCompound();
+        int action = tag.getByte("action");
+        if (action == NONE) return;
+        long t = world.getTotalWorldTime() - tag.getLong("start");
+        if (player.getHeldItemMainhand() != stack) {
+            // putting the musket away interrupts the reload
+            tag.setByte("action", (byte) NONE);
+            return;
+        }
+        if (action == RELOAD) {
+            if (t == 28) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.6F, 1.4F);
+            if (t == 54) sound(player, SoundEvents.BLOCK_CLOTH_BREAK, 0.6F, 1.6F);
+            if (t == 68 || t == 108) sound(player, SoundEvents.BLOCK_SAND_PLACE, 0.5F, 1.5F);
+            if (t == 150 || t == 163) sound(player, SoundEvents.BLOCK_METAL_HIT, 0.7F, 1.2F);
+            if (t == 196) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.8F, 0.8F);
+            if (t >= RELOAD_TICKS) {
+                tag.setBoolean("loaded", true);
+                tag.setByte("action", (byte) NONE);
+            }
+        } else {
+            if (t == 1) sound(player, SoundEvents.ITEM_FLINTANDSTEEL_USE, 1F, 0.8F);
+            if (t == SHOT_TICK && tag.getBoolean("loaded")) {
+                shoot((WorldServer) world, player);
+                tag.setBoolean("loaded", false);
+            }
+            if (t >= FIRE_TICKS) tag.setByte("action", (byte) NONE);
+        }
+    }
+
+    private static void sound(EntityPlayer p, SoundEvent s, float volume, float pitch) {
+        p.world.playSound(null, p.posX, p.posY, p.posZ, s, SoundCategory.PLAYERS, volume, pitch);
+    }
+
+    private static void shoot(WorldServer world, EntityPlayer player) {
+        Vec3d eye = player.getPositionEyes(1F);
+        // smoothbore: a little random spread
+        Vec3d dir = player.getLookVec().addVector(world.rand.nextGaussian() * 0.012,
+                world.rand.nextGaussian() * 0.012, world.rand.nextGaussian() * 0.012).normalize();
+        Vec3d end = eye.add(dir.scale(RANGE));
+        RayTraceResult block = world.rayTraceBlocks(eye, end, false, true, false);
+        if (block != null) end = block.hitVec;
+
+        Entity target = null;
+        Vec3d hit = end;
+        double best = eye.distanceTo(end);
+        AxisAlignedBB area = new AxisAlignedBB(eye.x, eye.y, eye.z, end.x, end.y, end.z).grow(1);
+        List<Entity> list = world.getEntitiesWithinAABBExcludingEntity(player, area);
+        for (Entity e : list) {
+            if (!(e instanceof EntityLivingBase) || !e.canBeCollidedWith()) continue;
+            RayTraceResult r = e.getEntityBoundingBox().grow(0.1).calculateIntercept(eye, end);
+            if (r != null && eye.distanceTo(r.hitVec) < best) {
+                best = eye.distanceTo(r.hitVec);
+                target = e;
+                hit = r.hitVec;
+            }
+        }
+        if (target != null) target.attackEntityFrom(DamageSource.causePlayerDamage(player), 14F);
+        if (target != null || block != null) {
+            world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, hit.x, hit.y, hit.z, 8, 0.05, 0.05, 0.05, 0.02);
+        }
+
+        Vec3d muzzle = eye.add(player.getLookVec().scale(1.6)).addVector(0, -0.15, 0);
+        world.spawnParticle(EnumParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 6, 0.03, 0.03, 0.03, 0.02);
+        world.spawnParticle(EnumParticleTypes.CLOUD, muzzle.x, muzzle.y, muzzle.z, 30, 0.12, 0.1, 0.12, 0.04);
+        sound(player, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.5F, 1.7F);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+}

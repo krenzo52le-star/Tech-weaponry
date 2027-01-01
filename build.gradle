@@ -7,7 +7,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle.forge'
 
-version = '0.1'
+version = '0.2'
 group = 'com.techtree'
 archivesBaseName = 'TechWeaponry-1.12.2'
 sourceCompatibility = targetCompatibility = '1.8'

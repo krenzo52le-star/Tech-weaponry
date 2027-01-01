@@ -22,10 +22,10 @@ import net.minecraftforge.oredict.OreDictionary;
 public class TechTree {
     public static final String ID = "techtree";
     public static final CreativeTabs TAB = new TechTreeTab();
-    public static final Item SULFUR = new Item().setRegistryName(ID, "sulfur").setUnlocalizedName(ID + ".sulfur")
+    public static final Item SULFUR = new Item().setRegistryName(ID, "sulfur").setTranslationKey(ID + ".sulfur")
             .setCreativeTab(TAB);
     public static final Item MUSKET = new Item().setRegistryName(ID, "charleville_1717")
-            .setUnlocalizedName(ID + ".charleville_1717").setMaxStackSize(1).setCreativeTab(TAB);
+            .setTranslationKey(ID + ".charleville_1717").setMaxStackSize(1).setCreativeTab(TAB);
     public static final Block SULFUR_ORE = new BlockSulfurOre();
 
     @Mod.EventHandler

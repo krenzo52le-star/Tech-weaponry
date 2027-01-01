@@ -14,7 +14,7 @@ public class BlockSulfurOre extends Block {
     public BlockSulfurOre() {
         super(Material.ROCK);
         setRegistryName(TechTree.ID, "sulfur_ore");
-        setUnlocalizedName(TechTree.ID + ".sulfur_ore");
+        setTranslationKey(TechTree.ID + ".sulfur_ore");
         setHardness(3.0F);
         setResistance(5.0F);
         setSoundType(SoundType.STONE);

@@ -9,7 +9,7 @@ public class TechTreeTab extends CreativeTabs {
     }
 
     @Override
-    public ItemStack getTabIconItem() {
+    public ItemStack createIcon() {
         return new ItemStack(TechTree.MUSKET);
     }
 }

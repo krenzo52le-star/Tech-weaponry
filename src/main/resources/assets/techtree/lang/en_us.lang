@@ -1,0 +1,5 @@
+tile.techtree.sulfur_ore.name=Sulfur Ore
+item.techtree.sulfur.name=Sulfur
+key.techtree.open=Open tech tree
+itemGroup.techtree=TechTree
+item.techtree.charleville_1717.name=Charleville Musket 1717

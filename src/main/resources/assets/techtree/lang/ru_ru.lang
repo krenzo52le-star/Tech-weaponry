@@ -1,0 +1,5 @@
+tile.techtree.sulfur_ore.name=Серная руда
+item.techtree.sulfur.name=Сера
+key.techtree.open=Открыть древо технологий
+itemGroup.techtree=TechTree
+item.techtree.charleville_1717.name=Мушкет Шарлевиль 1717

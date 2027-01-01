@@ -1,0 +1,12 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "techtree:lead_ingot"
+  }
+ ],
+ "result": {
+  "item": "techtree:lead_ball",
+  "count": 6
+ }
+}

@@ -5,6 +5,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.event.RegistryEvent;
@@ -17,7 +18,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.2")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.3")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -26,37 +27,62 @@ public class TechTree {
             .setCreativeTab(TAB);
     public static final Item MUSKET = new ItemMusket().setRegistryName(ID, "charleville_1717")
             .setTranslationKey(ID + ".charleville_1717").setMaxStackSize(1).setCreativeTab(TAB);
-    public static final Block SULFUR_ORE = new BlockSulfurOre();
+    public static final Item SALTPETER = item("saltpeter");
+    public static final Item BLACK_POWDER = item("black_powder");
+    public static final Item LEAD_INGOT = item("lead_ingot");
+    public static final Item LEAD_BALL = item("lead_ball");
+    public static final Item CARTRIDGE = item("cartridge");
+    public static final Block SULFUR_ORE = new BlockModOre("sulfur_ore", SULFUR);
+    public static final Block SALTPETER_ORE = new BlockModOre("saltpeter_ore", SALTPETER);
+    public static final Block LEAD_ORE = new BlockModOre("lead_ore", null);
+
+    private static Item item(String name) {
+        return new Item().setRegistryName(ID, name).setTranslationKey(ID + "." + name).setCreativeTab(TAB);
+    }
+
+    private static Block[] ores() {
+        return new Block[] {SULFUR_ORE, SALTPETER_ORE, LEAD_ORE};
+    }
+
+    private static Item[] plainItems() {
+        return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, MUSKET};
+    }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent e) {
-        GameRegistry.registerWorldGenerator(new SulfurGenerator(), 0);
+        GameRegistry.registerWorldGenerator(new OreGenerator(), 0);
     }
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         if (e.getSide().isClient()) TechTreeKeys.register();
+        GameRegistry.addSmelting(LEAD_ORE, new ItemStack(LEAD_INGOT), 0.7F);
     }
 
     @SubscribeEvent
     public static void blocks(RegistryEvent.Register<Block> e) {
-        e.getRegistry().register(SULFUR_ORE);
+        e.getRegistry().registerAll(ores());
     }
 
     @SubscribeEvent
     public static void items(RegistryEvent.Register<Item> e) {
-        e.getRegistry().registerAll(SULFUR, MUSKET,
-                new ItemBlock(SULFUR_ORE).setRegistryName(SULFUR_ORE.getRegistryName()));
+        e.getRegistry().registerAll(plainItems());
+        for (Block ore : ores()) {
+            e.getRegistry().register(new ItemBlock(ore).setRegistryName(ore.getRegistryName()));
+        }
         OreDictionary.registerOre("dustSulfur", SULFUR);
         OreDictionary.registerOre("oreSulfur", SULFUR_ORE);
+        OreDictionary.registerOre("dustSaltpeter", SALTPETER);
+        OreDictionary.registerOre("oreSaltpeter", SALTPETER_ORE);
+        OreDictionary.registerOre("ingotLead", LEAD_INGOT);
+        OreDictionary.registerOre("oreLead", LEAD_ORE);
     }
 
     @SideOnly(Side.CLIENT)
     @SubscribeEvent
     public static void models(ModelRegistryEvent e) {
-        model(SULFUR);
-        model(MUSKET);
-        model(Item.getItemFromBlock(SULFUR_ORE));
+        for (Item item : plainItems()) model(item);
+        for (Block ore : ores()) model(Item.getItemFromBlock(ore));
     }
 
     @SideOnly(Side.CLIENT)

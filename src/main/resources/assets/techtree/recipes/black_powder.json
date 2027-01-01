@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "techtree:saltpeter"
+  },
+  {
+   "item": "techtree:saltpeter"
+  },
+  {
+   "item": "techtree:sulfur"
+  },
+  {
+   "item": "minecraft:coal",
+   "data": 1
+  }
+ ],
+ "result": {
+  "item": "techtree:black_powder",
+  "count": 4
+ }
+}

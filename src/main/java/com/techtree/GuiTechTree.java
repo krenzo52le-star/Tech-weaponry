@@ -3,6 +3,9 @@ package com.techtree;
 import java.io.IOException;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
@@ -14,6 +17,8 @@ public class GuiTechTree extends GuiScreen {
     private static final String[] CODES = {"su", "eu", "us"};
     private static final int COLS = 3, ROWS = 6, COL_W = 120, ROW = 50;
     private static final int NODE_X = 20, NODE_Y = 10, NODE_W = 100, NODE_H = 32;
+    private static final String[] STEPS = {"Печь", "Пули", "Порох", "Патрон"};
+
     private int nation = 1;
     private boolean selected = true, dragging;
     private float zoom = 1F, panX = 0, panY = 0;
@@ -68,17 +73,31 @@ public class GuiTechTree extends GuiScreen {
 
         int px = right() + 4;
         drawRect(px, y0, width - 6, y1, 0xFF1A262C);
+        ItemStack hover = ItemStack.EMPTY;
         if (nation == 1 && selected) {
-            fontRenderer.drawSplitString("Мушкет Шарлевиль 1717", px + 6, y0 + 6, 118, 0xE0A95A);
-            fontRenderer.drawSplitString("Кремнёвый гладкоствольный мушкет французской пехоты. Заряжается с дула.",
-                    px + 6, y0 + 32, 118, 0xC8D0D4);
-            fontRenderer.drawSplitString("Рецепт: скоро", px + 6, y0 + 100, 118, 0x8A9AA0);
+            fontRenderer.drawSplitString("Мушкет Шарлевиль 1717", px + 6, y0 + 5, 118, 0xE0A95A);
+            RenderHelper.enableGUIStandardItemLighting();
+            for (int r = 0; r < 4; r++) {
+                int y = y0 + 28 + r * 28;
+                fontRenderer.drawString(STEPS[r], px + 6, y, 0x8A9AA0);
+                ItemStack[] in = inputs(r);
+                int x = px + 6;
+                for (ItemStack stack : in) {
+                    if (slot(stack, x, y + 9, mx, my)) hover = stack;
+                    x += 18;
+                }
+                fontRenderer.drawString(">", x + 2, y + 14, 0x8FD6C0);
+                ItemStack out = output(r);
+                if (slot(out, x + 11, y + 9, mx, my)) hover = out;
+            }
+            RenderHelper.disableStandardItemLighting();
         } else {
             fontRenderer.drawSplitString(nation == 1 ? "Выбери технологию" : "Пока пусто",
                     px + 6, y0 + 6, 118, 0x8A9AA0);
         }
         fontRenderer.drawString("Колесо: масштаб   ЛКМ: двигать   Esc: закрыть", 8, height - 12, 0x8A9AA0);
         super.drawScreen(mx, my, pt);
+        if (!hover.isEmpty()) renderToolTip(hover, mx, my);
     }
 
     // vertical link with an arrow head, from the bottom of one card to the top of the next
@@ -87,6 +106,35 @@ public class GuiTechTree extends GuiScreen {
         drawRect(x - 3, bottom - 5, x + 3, bottom - 3, 0xFF5F7F8A);
         drawRect(x - 2, bottom - 3, x + 2, bottom - 2, 0xFF5F7F8A);
         drawRect(x - 1, bottom - 2, x + 1, bottom - 1, 0xFF5F7F8A);
+    }
+
+    private static ItemStack[] inputs(int step) {
+        ItemStack charcoal = new ItemStack(Items.COAL, 1, 1);
+        switch (step) {
+            case 0: return new ItemStack[] {new ItemStack(TechTree.LEAD_ORE)};
+            case 1: return new ItemStack[] {new ItemStack(TechTree.LEAD_INGOT)};
+            case 2: return new ItemStack[] {new ItemStack(TechTree.SALTPETER), new ItemStack(TechTree.SALTPETER),
+                    new ItemStack(TechTree.SULFUR), charcoal};
+            default: return new ItemStack[] {new ItemStack(Items.PAPER), new ItemStack(TechTree.BLACK_POWDER),
+                    new ItemStack(TechTree.LEAD_BALL)};
+        }
+    }
+
+    private static ItemStack output(int step) {
+        switch (step) {
+            case 0: return new ItemStack(TechTree.LEAD_INGOT);
+            case 1: return new ItemStack(TechTree.LEAD_BALL, 6);
+            case 2: return new ItemStack(TechTree.BLACK_POWDER, 4);
+            default: return new ItemStack(TechTree.CARTRIDGE);
+        }
+    }
+
+    /** Draws an item slot and tells whether the mouse is over it. */
+    private boolean slot(ItemStack stack, int x, int y, int mx, int my) {
+        drawRect(x, y, x + 17, y + 17, 0xFF101A1E);
+        itemRender.renderItemAndEffectIntoGUI(stack, x, y);
+        itemRender.renderItemOverlays(fontRenderer, stack, x, y);
+        return mx >= x && mx < x + 17 && my >= y && my < y + 17;
     }
 
     private void icon(String name, int x, int y, int w, int h) {

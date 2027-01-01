@@ -18,6 +18,7 @@ import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
@@ -42,7 +43,15 @@ public class ItemMusket extends Item {
         ItemStack stack = player.getHeldItem(hand);
         if (hand == EnumHand.MAIN_HAND && !world.isRemote) {
             NBTTagCompound tag = tag(stack);
-            if (tag.getByte("action") == NONE) start(tag, tag.getBoolean("loaded") ? FIRE : RELOAD, world);
+            if (tag.getByte("action") == NONE) {
+                if (tag.getBoolean("loaded")) {
+                    start(tag, FIRE, world);
+                } else if (player.capabilities.isCreativeMode || findCartridge(player) >= 0) {
+                    start(tag, RELOAD, world);
+                } else {
+                    player.sendStatusMessage(new TextComponentTranslation("msg.techtree.no_ammo"), true);
+                }
+            }
         }
         // FAIL: no vanilla "item used" dip and nothing happens with the off hand
         return new ActionResult<>(EnumActionResult.FAIL, stack);
@@ -68,7 +77,7 @@ public class ItemMusket extends Item {
             if (t == 150 || t == 163) sound(player, SoundEvents.BLOCK_METAL_HIT, 0.7F, 1.2F);
             if (t == 196) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.8F, 0.8F);
             if (t >= RELOAD_TICKS) {
-                tag.setBoolean("loaded", true);
+                tag.setBoolean("loaded", takeCartridge(player));
                 tag.setByte("action", (byte) NONE);
             }
         } else {
@@ -79,6 +88,22 @@ public class ItemMusket extends Item {
             }
             if (t >= FIRE_TICKS) tag.setByte("action", (byte) NONE);
         }
+    }
+
+    private static int findCartridge(EntityPlayer player) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
+            if (player.inventory.getStackInSlot(i).getItem() == TechTree.CARTRIDGE) return i;
+        }
+        return -1;
+    }
+
+    /** The cartridge is spent when the reload is finished; creative mode needs none. */
+    private static boolean takeCartridge(EntityPlayer player) {
+        if (player.capabilities.isCreativeMode) return true;
+        int slot = findCartridge(player);
+        if (slot < 0) return false;
+        player.inventory.decrStackSize(slot, 1);
+        return true;
     }
 
     private static void sound(EntityPlayer p, SoundEvent s, float volume, float pitch) {

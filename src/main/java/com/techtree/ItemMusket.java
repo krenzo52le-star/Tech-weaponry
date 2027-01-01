@@ -88,7 +88,7 @@ public class ItemMusket extends Item {
     private static void shoot(WorldServer world, EntityPlayer player) {
         Vec3d eye = player.getPositionEyes(1F);
         // smoothbore: a little random spread
-        Vec3d dir = player.getLookVec().addVector(world.rand.nextGaussian() * 0.012,
+        Vec3d dir = player.getLookVec().add(world.rand.nextGaussian() * 0.012,
                 world.rand.nextGaussian() * 0.012, world.rand.nextGaussian() * 0.012).normalize();
         Vec3d end = eye.add(dir.scale(RANGE));
         RayTraceResult block = world.rayTraceBlocks(eye, end, false, true, false);
@@ -113,7 +113,7 @@ public class ItemMusket extends Item {
             world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, hit.x, hit.y, hit.z, 8, 0.05, 0.05, 0.05, 0.02);
         }
 
-        Vec3d muzzle = eye.add(player.getLookVec().scale(1.6)).addVector(0, -0.15, 0);
+        Vec3d muzzle = eye.add(player.getLookVec().scale(1.6)).add(0, -0.15, 0);
         world.spawnParticle(EnumParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 6, 0.03, 0.03, 0.03, 0.02);
         world.spawnParticle(EnumParticleTypes.CLOUD, muzzle.x, muzzle.y, muzzle.z, 30, 0.12, 0.1, 0.12, 0.04);
         sound(player, SoundEvents.ENTITY_GENERIC_EXPLODE, 1.5F, 1.7F);

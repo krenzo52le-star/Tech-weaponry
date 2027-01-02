@@ -63,6 +63,7 @@ public class GuiTechTree extends GuiScreen {
                     // side branch: a horizontal link from the musket to the pistol
                     drawRect(x - COL_W + NODE_W, y + 15, x, y + 17, 0xFF5F7F8A);
                     card(x, y, selected == 2, Net.has(1));
+                    flag("fr", x, y);
                     icon("pistol_an13", x + 34, y + 3, 32, 16);
                     fontRenderer.drawString("An XIII", x + 50 - fontRenderer.getStringWidth("An XIII") / 2, y + 21,
                             Net.has(1) ? 0xFFFFFF : 0x8A9AA0);
@@ -71,6 +72,7 @@ public class GuiTechTree extends GuiScreen {
                 }
                 if (nation == 1 && c == 0 && r == 1) {
                     card(x, y, selected == 3, Net.has(2));
+                    flag("gb", x, y);
                     icon("baker_rifle", x + 18, y + 3, 64, 16);
                     fontRenderer.drawString("Бейкер 1800", x + 50 - fontRenderer.getStringWidth("Бейкер 1800") / 2, y + 21,
                             Net.has(2) ? 0xFFFFFF : 0x8A9AA0);
@@ -79,6 +81,7 @@ public class GuiTechTree extends GuiScreen {
                 }
                 if (nation == 1 && c == 0 && r == 2) {
                     card(x, y, selected == 4, Net.has(3));
+                    flag("gb", x, y);
                     icon("minie_rifle", x + 18, y + 3, 64, 16);
                     fontRenderer.drawString("Минье 1851", x + 50 - fontRenderer.getStringWidth("Минье 1851") / 2, y + 21,
                             Net.has(3) ? 0xFFFFFF : 0x8A9AA0);
@@ -88,6 +91,7 @@ public class GuiTechTree extends GuiScreen {
                 if (r < ROWS - 1) arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                 if (nation == 1 && c == 0 && r == 0) {
                     card(x, y, selected == 1, Net.has(0));
+                    flag("fr", x, y);
                     icon("musket_1717", x + 18, y + 3, 64, 16);
                     fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, Net.has(0) ? 0xFFFFFF : 0x8A9AA0);
                 } else {
@@ -163,6 +167,12 @@ public class GuiTechTree extends GuiScreen {
     private void card(int x, int y, boolean active, boolean researched) {
         drawRect(x, y, x + NODE_W, y + NODE_H, active ? 0xFF8FD6C0 : researched ? 0xFF3A5058 : 0xFF8A6A3A);
         drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF21433D);
+    }
+
+    // small flag of the country the weapon comes from, in the top left corner of its card
+    private void flag(String country, int x, int y) {
+        drawRect(x + 2, y + 2, x + 19, y + 14, 0xFF0B1114);
+        icon("flag_" + country, x + 3, y + 3, 15, 10);
     }
 
     // vertical link with an arrow head, from the bottom of one card to the top of the next

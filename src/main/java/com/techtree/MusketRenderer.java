@@ -1,7 +1,9 @@
 package com.techtree;
 
+import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -12,12 +14,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 /** First person view of the musket: moving parts and the player's own arms. */
@@ -54,16 +59,50 @@ public class MusketRenderer {
     private static final Gun PISTOL = new Gun("pistol_", 0.5F, -1.15F, 5.3F, 4.55F, 8.24F, 8.79F, 8.85F,
             new Vec3d(1.2, -0.95, -0.4));
 
+    private static final Gun BAKER = new Gun("baker_", 0.62F, -2.54F, 8.33F, -0.1F, 9.56F, 2.23F, 9.71F,
+            new Vec3d(1.25, -1.15, -0.35));
+    /** 0 = from the hip, 1 = looking down the sights; previous and current tick. */
+    private static float aim, lastAim;
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        EntityPlayerSP player = Minecraft.getMinecraft().player;
+        lastAim = aim;
+        boolean aiming = false;
+        if (player != null && player.isSneaking()) {
+            ItemStack stack = player.getHeldItemMainhand();
+            if (stack.getItem() == TechTree.BAKER) {
+                NBTTagCompound tag = stack.getTagCompound();
+                aiming = tag == null || tag.getByte("action") != ItemMusket.RELOAD;
+            }
+        }
+        aim = MathHelper.clamp(aim + (aiming ? 0.2F : -0.2F), 0F, 1F);
+    }
+
+    /** Zoom while aiming. */
+    @SubscribeEvent
+    public static void zoom(FOVUpdateEvent e) {
+        if (aim > 0F && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0) {
+            e.setNewfov(e.getNewfov() * (1F - 0.6F * aim));
+        }
+    }
+
     @SubscribeEvent
     public static void models(ModelRegistryEvent e) {
         variants(TechTree.MUSKET, MUSKET);
         variants(TechTree.PISTOL, PISTOL);
+        variants(TechTree.BAKER, BAKER);
     }
 
     private static void variants(Item item, Gun gun) {
         ResourceLocation[] all = new ResourceLocation[PARTS.length + 1];
         all[0] = item.getRegistryName();
         for (int i = 0; i < PARTS.length; i++) all[i + 1] = gun.part(PARTS[i]);
+        if (gun == BAKER) {
+            all = Arrays.copyOf(all, all.length + 1);
+            all[all.length - 1] = gun.part("patch");
+        }
         ModelLoader.registerItemVariants(item, all);
     }
 
@@ -73,16 +112,17 @@ public class MusketRenderer {
         AbstractClientPlayer player = mc.player;
         ItemStack stack = player.getHeldItemMainhand();
         boolean pistol = stack.getItem() == TechTree.PISTOL;
-        if (!pistol && stack.getItem() != TechTree.MUSKET) return;
-        Gun gun = pistol ? PISTOL : MUSKET;
+        boolean rifle = stack.getItem() == TechTree.BAKER;
+        if (!pistol && !rifle && stack.getItem() != TechTree.MUSKET) return;
+        Gun gun = pistol ? PISTOL : rifle ? BAKER : MUSKET;
         NBTTagCompound tag = stack.getTagCompound();
         int action = tag == null ? ItemMusket.NONE : tag.getByte("action");
         boolean loaded = tag != null && tag.getBoolean("loaded");
         // a musket needs both hands, a pistol leaves the off hand alone until it is busy
         if (event.getHand() == EnumHand.MAIN_HAND || !pistol || action != ItemMusket.NONE) event.setCanceled(true);
         if (event.getHand() != EnumHand.MAIN_HAND || player.isInvisible()) return;
-        float[][] reload = pistol ? PistolFrames.RELOAD : MusketFrames.RELOAD;
-        float[][] fire = pistol ? PistolFrames.FIRE : MusketFrames.FIRE;
+        float[][] reload = pistol ? PistolFrames.RELOAD : rifle ? BakerFrames.RELOAD : MusketFrames.RELOAD;
+        float[][] fire = pistol ? PistolFrames.FIRE : rifle ? BakerFrames.FIRE : MusketFrames.FIRE;
         float[] f;
         if (action == ItemMusket.NONE) {
             // idle: loaded = end of the reload, empty = end of the shot
@@ -90,6 +130,12 @@ public class MusketRenderer {
         } else {
             float t = mc.world.getTotalWorldTime() - tag.getLong("start") + event.getPartialTicks();
             f = MusketFrames.sample(action == ItemMusket.RELOAD ? reload : fire, t);
+        }
+
+        if (rifle && action != ItemMusket.RELOAD) {
+            float a = lastAim + (aim - lastAim) * event.getPartialTicks();
+            f = f.clone(); // sample() may hand out the keyframe itself
+            for (int i = 1; i <= 12; i++) f[i] += BakerFrames.AIM[i] * a;
         }
 
         GlStateManager.pushMatrix();
@@ -121,7 +167,7 @@ public class MusketRenderer {
             GlStateManager.pushMatrix();
             GlStateManager.translate(f[7], f[8] + 0.05F, f[9]);
             GlStateManager.scale(gun.scale, gun.scale, gun.scale);
-            draw(mc, stack, gun.part("cart"), 0F, 0F, 0F, 0F, 0F);
+            draw(mc, stack, gun.part(f[17] > 1.5F ? "patch" : "cart"), 0F, 0F, 0F, 0F, 0F);
             GlStateManager.popMatrix();
         }
         GlStateManager.disableRescaleNormal();

@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.8")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.9")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -58,6 +58,9 @@ public class TechTree {
     public static final Item PISTOL = new ItemMusket(9F, 0.035, 130, 14, new int[] {18, 34, 42, 62, 89, 99, 120})
             .setRegistryName(ID, "pistol_an13").setTranslationKey(ID + ".pistol_an13").setMaxStackSize(1)
             .setCreativeTab(TAB);
+    public static final Item BAKER = new ItemMusket(16F, 0.012, 260, 18, new int[] {28, 54, 70, 114, 190, 224, 249})
+            .asRifle(120, 0.0015).setRegistryName(ID, "baker_rifle").setTranslationKey(ID + ".baker_rifle")
+            .setMaxStackSize(1).setCreativeTab(TAB);
     public static final Block SULFUR_ORE = new BlockModOre("sulfur_ore", SULFUR);
     public static final Block SALTPETER_ORE = new BlockModOre("saltpeter_ore", SALTPETER);
     public static final Block LEAD_ORE = new BlockModOre("lead_ore", null);
@@ -73,7 +76,7 @@ public class TechTree {
     private static Item[] plainItems() {
         return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
                 BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
-                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL, RIFLING_TOOL, RIFLED_BARREL,
+                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL, BAKER, RIFLING_TOOL, RIFLED_BARREL,
                 RIFLE_STOCK, BRASS_FURNITURE, RIFLE_SIGHT, LEATHER_PATCH, RIFLE_CARTRIDGE};
     }
 

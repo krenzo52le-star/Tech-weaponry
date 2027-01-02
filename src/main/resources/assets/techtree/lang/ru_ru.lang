@@ -31,3 +31,5 @@ item.techtree.brass_furniture.name=Латунная фурнитура
 item.techtree.rifle_sight.name=Прицел
 item.techtree.leather_patch.name=Кожаный пластырь
 item.techtree.rifle_cartridge.name=Винтовочный патрон
+item.techtree.baker_rifle.name=Винтовка Бейкера
+msg.techtree.no_rifle_ammo=Нет винтовочных патронов

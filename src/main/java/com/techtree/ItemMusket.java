@@ -27,7 +27,8 @@ import net.minecraft.world.WorldServer;
 public class ItemMusket extends Item {
     public static final int NONE = 0, RELOAD = 1, FIRE = 2;
     private static final int SHOT_TICK = 3;
-    private static final double RANGE = 80;
+    private double range = 80, aimedSpread = -1;
+    private boolean rifle;
 
     private final float damage;
     private final double spread;
@@ -41,6 +42,18 @@ public class ItemMusket extends Item {
         this.reloadTicks = reloadTicks;
         this.fireTicks = fireTicks;
         this.sounds = sounds;
+    }
+
+    /** A rifle takes rifle cartridges, reaches further and is very accurate while aiming (sneaking). */
+    public ItemMusket asRifle(double range, double aimedSpread) {
+        this.rifle = true;
+        this.range = range;
+        this.aimedSpread = aimedSpread;
+        return this;
+    }
+
+    private Item ammo() {
+        return rifle ? TechTree.RIFLE_CARTRIDGE : TechTree.CARTRIDGE;
     }
 
     public static NBTTagCompound tag(ItemStack stack) {
@@ -64,7 +77,7 @@ public class ItemMusket extends Item {
                 } else if (player.capabilities.isCreativeMode || findCartridge(player) >= 0) {
                     start(tag, RELOAD, world);
                 } else {
-                    player.sendStatusMessage(new TextComponentTranslation("msg.techtree.no_ammo"), true);
+                    player.sendStatusMessage(new TextComponentTranslation(rifle ? "msg.techtree.no_rifle_ammo" : "msg.techtree.no_ammo"), true);
                 }
             }
         }
@@ -105,15 +118,15 @@ public class ItemMusket extends Item {
         }
     }
 
-    private static int findCartridge(EntityPlayer player) {
+    private int findCartridge(EntityPlayer player) {
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (player.inventory.getStackInSlot(i).getItem() == TechTree.CARTRIDGE) return i;
+            if (player.inventory.getStackInSlot(i).getItem() == ammo()) return i;
         }
         return -1;
     }
 
     /** The cartridge is spent when the reload is finished; creative mode needs none. */
-    private static boolean takeCartridge(EntityPlayer player) {
+    private boolean takeCartridge(EntityPlayer player) {
         if (player.capabilities.isCreativeMode) return true;
         int slot = findCartridge(player);
         if (slot < 0) return false;
@@ -127,10 +140,11 @@ public class ItemMusket extends Item {
 
     private void shoot(WorldServer world, EntityPlayer player) {
         Vec3d eye = player.getPositionEyes(1F);
-        // smoothbore: a little random spread
-        Vec3d dir = player.getLookVec().add(world.rand.nextGaussian() * spread,
-                world.rand.nextGaussian() * spread, world.rand.nextGaussian() * spread).normalize();
-        Vec3d end = eye.add(dir.scale(RANGE));
+        // random spread, much smaller for a rifle aimed from the sneaking position
+        double cone = aimedSpread >= 0 && player.isSneaking() ? aimedSpread : spread;
+        Vec3d dir = player.getLookVec().add(world.rand.nextGaussian() * cone,
+                world.rand.nextGaussian() * cone, world.rand.nextGaussian() * cone).normalize();
+        Vec3d end = eye.add(dir.scale(range));
         RayTraceResult block = world.rayTraceBlocks(eye, end, false, true, false);
         if (block != null) end = block.hitVec;
 

@@ -14,8 +14,11 @@ public class Net {
 
     /** What the client knows about its own research; only used for drawing. */
     public static volatile int points;
-    public static volatile boolean musket;
-    public static volatile boolean pistol;
+    private static volatile int researched;
+
+    public static boolean has(int gun) {
+        return (researched & 1 << gun) != 0;
+    }
 
     public static void register() {
         CHANNEL.registerMessage(SyncHandler.class, Sync.class, 0, Side.CLIENT);
@@ -23,30 +26,26 @@ public class Net {
     }
 
     public static class Sync implements IMessage {
-        private int points;
-        private boolean musket, pistol;
+        private int points, mask;
 
         public Sync() {
         }
 
-        public Sync(int points, boolean musket, boolean pistol) {
+        public Sync(int points, int mask) {
             this.points = points;
-            this.musket = musket;
-            this.pistol = pistol;
+            this.mask = mask;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
             points = buf.readInt();
-            musket = buf.readBoolean();
-            pistol = buf.readBoolean();
+            mask = buf.readInt();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(points);
-            buf.writeBoolean(musket);
-            buf.writeBoolean(pistol);
+            buf.writeInt(mask);
         }
     }
 
@@ -54,31 +53,30 @@ public class Net {
         @Override
         public IMessage onMessage(Sync message, MessageContext ctx) {
             Net.points = message.points;
-            Net.musket = message.musket;
-            Net.pistol = message.pistol;
+            Net.researched = message.mask;
             return null;
         }
     }
 
     /** Client asks to research a gun; the server checks the points itself. */
     public static class Request implements IMessage {
-        private boolean pistol;
+        private int gun;
 
         public Request() {
         }
 
-        public Request(boolean pistol) {
-            this.pistol = pistol;
+        public Request(int gun) {
+            this.gun = gun;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            pistol = buf.readBoolean();
+            gun = buf.readInt();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(pistol);
+            buf.writeInt(gun);
         }
     }
 
@@ -86,7 +84,7 @@ public class Net {
         @Override
         public IMessage onMessage(Request message, MessageContext ctx) {
             EntityPlayerMP player = ctx.getServerHandler().player;
-            player.getServerWorld().addScheduledTask(() -> Research.research(player, message.pistol));
+            player.getServerWorld().addScheduledTask(() -> Research.research(player, message.gun));
             return null;
         }
     }

@@ -24,7 +24,7 @@ public class GuiTechTree extends GuiScreen {
 
     private int nation = 1;
     private boolean dragging;
-    private int selected = 1; // 0 nothing, 1 musket, 2 pistol
+    private int selected = 1; // 0 nothing, 1 musket, 2 pistol, 3 Baker rifle
     private float zoom = 1F, panX = 0, panY = 0;
     private int lastX, lastY;
 
@@ -62,18 +62,26 @@ public class GuiTechTree extends GuiScreen {
                 if (nation == 1 && c == 1 && r == 0) {
                     // side branch: a horizontal link from the musket to the pistol
                     drawRect(x - COL_W + NODE_W, y + 15, x, y + 17, 0xFF5F7F8A);
-                    card(x, y, selected == 2, Net.pistol);
+                    card(x, y, selected == 2, Net.has(1));
                     icon("pistol_an13", x + 34, y + 3, 32, 16);
                     fontRenderer.drawString("An XIII", x + 50 - fontRenderer.getStringWidth("An XIII") / 2, y + 21,
-                            Net.pistol ? 0xFFFFFF : 0x8A9AA0);
+                            Net.has(1) ? 0xFFFFFF : 0x8A9AA0);
+                    arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
+                    continue;
+                }
+                if (nation == 1 && c == 0 && r == 1) {
+                    card(x, y, selected == 3, Net.has(2));
+                    icon("baker_rifle", x + 18, y + 3, 64, 16);
+                    fontRenderer.drawString("Бейкер 1800", x + 50 - fontRenderer.getStringWidth("Бейкер 1800") / 2, y + 21,
+                            Net.has(2) ? 0xFFFFFF : 0x8A9AA0);
                     arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                     continue;
                 }
                 if (r < ROWS - 1) arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                 if (nation == 1 && c == 0 && r == 0) {
-                    card(x, y, selected == 1, Net.musket);
+                    card(x, y, selected == 1, Net.has(0));
                     icon("musket_1717", x + 18, y + 3, 64, 16);
-                    fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, Net.musket ? 0xFFFFFF : 0x8A9AA0);
+                    fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, Net.has(0) ? 0xFFFFFF : 0x8A9AA0);
                 } else {
                     drawRect(x, y, x + NODE_W, y + NODE_H, 0xFF2C3D45);
                     drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF1A262C);
@@ -88,8 +96,9 @@ public class GuiTechTree extends GuiScreen {
         drawRect(px, y0, width - 6, y1, 0xFF1A262C);
         ItemStack hover = ItemStack.EMPTY;
         if (nation == 1 && selected > 0) {
-            boolean pistol = selected == 2;
-            fontRenderer.drawString(pistol ? "Пистолет An XIII" : "Шарлевиль 1717", px + 6, y0 + 5, 0xE0A95A);
+            int gun = selected - 1;
+            String[] titles = {"Шарлевиль 1717", "Пистолет An XIII", "Винтовка Бейкера"};
+            fontRenderer.drawString(titles[gun], px + 6, y0 + 5, 0xE0A95A);
             for (int i = 0; i < PAGES.length; i++) {
                 int x = px + 3 + i * 42;
                 drawRect(x, y0 + 16, x + 40, y0 + 28, i == page ? 0xFF21433D : 0xFF101A1E);
@@ -97,7 +106,7 @@ public class GuiTechTree extends GuiScreen {
                         i == page ? 0x8FD6C0 : 0x8A9AA0);
             }
             RenderHelper.enableGUIStandardItemLighting();
-            Row[] rows = rows(page, pistol);
+            Row[] rows = rows(page, gun);
             for (int r = 0; r < rows.length; r++) {
                 int y = y0 + 31 + r * 28;
                 fontRenderer.drawString(rows[r].label, px + 6, y, 0x8A9AA0);
@@ -109,7 +118,7 @@ public class GuiTechTree extends GuiScreen {
                 fontRenderer.drawString(">", x + 2, y + 14, 0x8FD6C0);
                 if (slot(rows[r].out, x + 11, y + 9, mx, my)) hover = rows[r].out;
             }
-            if (page == 1) {
+            if (page == 1 && gun != 2) {
                 // shaped recipe of the bench itself
                 ItemStack i = new ItemStack(Items.IRON_INGOT), w = new ItemStack(Blocks.PLANKS);
                 ItemStack[] grid = {i, i, i, w, new ItemStack(Blocks.CRAFTING_TABLE), w, w, ItemStack.EMPTY, w};
@@ -123,9 +132,9 @@ public class GuiTechTree extends GuiScreen {
                 if (slot(bench, px + 71, top + 27, mx, my)) hover = bench;
             }
             RenderHelper.disableStandardItemLighting();
-            int cost = pistol ? Research.PISTOL_COST : Research.MUSKET_COST;
-            boolean done = pistol ? Net.pistol : Net.musket;
-            boolean closed = pistol && !Net.musket;
+            int cost = Research.COSTS[gun];
+            boolean done = Net.has(gun);
+            boolean closed = gun > 0 && !Net.has(0);
             boolean enough = !closed && Net.points >= cost;
             String label = done ? "Исследовано" : closed ? "Сначала Шарлевиль" : "Исследовать: " + cost;
             drawRect(px + 4, y1 - 15, width - 10, y1 - 3, done ? 0xFF21433D : enough ? 0xFF2E6B5C : 0xFF2A2F33);
@@ -171,7 +180,9 @@ public class GuiTechTree extends GuiScreen {
         return new ItemStack(item);
     }
 
-    private static Row[] rows(int page, boolean pistol) {
+    private static Row[] rows(int page, int gun) {
+        boolean pistol = gun == 1;
+        if (gun == 2) return rifleRows(page);
         ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
         ItemStack stick = new ItemStack(Items.STICK);
         if (page == 0 && pistol) {
@@ -215,6 +226,39 @@ public class GuiTechTree extends GuiScreen {
                     one(TechTree.LEAD_BALL))};
     }
 
+    private static Row[] rifleRows(int page) {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
+        if (page == 0) {
+            return new Row[] {
+                new Row("Ствол: наковальня", one(TechTree.RIFLED_BARREL), one(TechTree.BARREL),
+                        one(TechTree.RIFLING_TOOL)),
+                new Row("Ложа", one(TechTree.RIFLE_STOCK), new ItemStack(Blocks.PLANKS, 4, 5),
+                        new ItemStack(Items.LEATHER)),
+                new Row("Замок", one(TechTree.FLINTLOCK), new ItemStack(Items.FLINT), iron,
+                        new ItemStack(Items.IRON_NUGGET, 2)),
+                new Row("Латунь", one(TechTree.BRASS_FURNITURE), new ItemStack(Items.GOLD_NUGGET, 2),
+                        new ItemStack(Items.IRON_NUGGET, 2))};
+        }
+        if (page == 1) {
+            return new Row[] {
+                new Row("Нарезчик", one(TechTree.RIFLING_TOOL), iron, new ItemStack(Items.IRON_NUGGET, 2),
+                        new ItemStack(Items.STICK)),
+                new Row("Прицел", one(TechTree.RIFLE_SIGHT), nugget, nugget),
+                new Row("Сборка на верстаке", one(TechTree.BAKER), one(TechTree.RIFLED_BARREL),
+                        one(TechTree.RIFLE_STOCK), one(TechTree.FLINTLOCK), one(TechTree.BRASS_FURNITURE),
+                        one(TechTree.RIFLE_SIGHT))};
+        }
+        return new Row[] {
+            new Row("Пули", new ItemStack(TechTree.LEAD_BALL, 6), one(TechTree.LEAD_INGOT)),
+            new Row("Порох", new ItemStack(TechTree.BLACK_POWDER, 4), one(TechTree.SALTPETER), one(TechTree.SALTPETER),
+                    one(TechTree.SULFUR), new ItemStack(Items.COAL, 1, 1)),
+            new Row("Патрон", one(TechTree.CARTRIDGE), new ItemStack(Items.PAPER), one(TechTree.BLACK_POWDER),
+                    one(TechTree.LEAD_BALL)),
+            new Row("Пластырь", new ItemStack(TechTree.LEATHER_PATCH, 8), new ItemStack(Items.LEATHER)),
+            new Row("Винтовочный патрон", one(TechTree.RIFLE_CARTRIDGE), one(TechTree.CARTRIDGE),
+                    one(TechTree.LEATHER_PATCH))};
+    }
+
     /** Draws an item slot and tells whether the mouse is over it. */
     private boolean slot(ItemStack stack, int x, int y, int mx, int my) {
         drawRect(x, y, x + 17, y + 17, 0xFF101A1E);
@@ -240,7 +284,7 @@ public class GuiTechTree extends GuiScreen {
         if (button != 0) return;
         int px = right() + 4;
         if (nation == 1 && selected > 0 && x >= px + 4 && x < width - 10 && y >= height - 33 && y < height - 21) {
-            Net.CHANNEL.sendToServer(new Net.Request(selected == 2));
+            Net.CHANNEL.sendToServer(new Net.Request(selected - 1));
         }
         if (nation == 1 && selected > 0 && y >= 48 && y < 60 && x >= px + 3 && x < px + 129) {
             page = (x - px - 3) / 42;
@@ -255,6 +299,8 @@ public class GuiTechTree extends GuiScreen {
             if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = 1;
             if (nation == 1 && wx >= NODE_X + COL_W && wx < NODE_X + COL_W + NODE_W
                     && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = 2;
+            if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W
+                    && wy >= NODE_Y + ROW && wy < NODE_Y + ROW + NODE_H) selected = 3;
         }
     }
 

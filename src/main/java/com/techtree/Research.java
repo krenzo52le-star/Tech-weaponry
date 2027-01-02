@@ -14,7 +14,8 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 /** Personal research points. Kept in the persisted player data, so death does not reset them. */
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class Research {
-    public static final int MUSKET_COST = 50, PISTOL_COST = 40;
+    public static final int[] COSTS = {50, 40, 150};
+    public static final String[] KEYS = {"musket", "pistol", "baker"};
     private static final int FIRST_TIME_BONUS = 10;
 
     private static NBTTagCompound data(EntityPlayer player) {
@@ -26,20 +27,16 @@ public class Research {
         return data;
     }
 
-    public static boolean hasMusket(EntityPlayer player) {
-        return data(player).getBoolean("musket");
-    }
-
-    public static boolean hasPistol(EntityPlayer player) {
-        return data(player).getBoolean("pistol");
+    public static boolean has(EntityPlayer player, int gun) {
+        return data(player).getBoolean(KEYS[gun]);
     }
 
     public static void sync(EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
             NBTTagCompound data = data(player);
-            Net.CHANNEL.sendTo(new Net.Sync(data.getInteger("points"), data.getBoolean("musket"),
-                    data.getBoolean("pistol")),
-                    (EntityPlayerMP) player);
+            int mask = 0;
+            for (int i = 0; i < KEYS.length; i++) if (data.getBoolean(KEYS[i])) mask |= 1 << i;
+            Net.CHANNEL.sendTo(new Net.Sync(data.getInteger("points"), mask), (EntityPlayerMP) player);
         }
     }
 
@@ -53,15 +50,14 @@ public class Research {
     }
 
     /** Called on the server when the player presses the button in the tech tree. */
-    public static void research(EntityPlayer player, boolean pistol) {
+    public static void research(EntityPlayer player, int gun) {
+        if (gun < 0 || gun >= KEYS.length) return;
         NBTTagCompound data = data(player);
-        String key = pistol ? "pistol" : "musket";
-        int cost = pistol ? PISTOL_COST : MUSKET_COST;
-        // the pistol is a side branch of the musket
-        boolean open = !pistol || data.getBoolean("musket");
-        if (open && !data.getBoolean(key) && data.getInteger("points") >= cost) {
-            data.setInteger("points", data.getInteger("points") - cost);
-            data.setBoolean(key, true);
+        // the pistol and the rifle both grow out of the musket
+        boolean open = gun == 0 || data.getBoolean(KEYS[0]);
+        if (open && !data.getBoolean(KEYS[gun]) && data.getInteger("points") >= COSTS[gun]) {
+            data.setInteger("points", data.getInteger("points") - COSTS[gun]);
+            data.setBoolean(KEYS[gun], true);
         }
         sync(player);
     }

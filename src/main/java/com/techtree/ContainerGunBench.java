@@ -2,6 +2,7 @@ package com.techtree;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryBasic;
@@ -18,7 +19,7 @@ public class ContainerGunBench extends Container {
     private final EntityPlayer owner;
     private final BlockPos pos;
     private final InventoryCraftResult result = new InventoryCraftResult();
-    private final InventoryBasic parts = new InventoryBasic("gun_bench", false, 4) {
+    private final InventoryBasic parts = new InventoryBasic("gun_bench", false, 5) {
         @Override
         public void markDirty() {
             super.markDirty();
@@ -28,20 +29,33 @@ public class ContainerGunBench extends Container {
 
     private static boolean fits(int slot, Item item) {
         switch (slot) {
-            case 0: return item == TechTree.BARREL || item == TechTree.SHORT_BARREL;
-            case 1: return item == TechTree.STOCK || item == TechTree.PISTOL_GRIP;
+            case 0: return item == TechTree.BARREL || item == TechTree.SHORT_BARREL || item == TechTree.RIFLED_BARREL;
+            case 1: return item == TechTree.STOCK || item == TechTree.PISTOL_GRIP || item == TechTree.RIFLE_STOCK;
             case 2: return item == TechTree.FLINTLOCK;
-            default: return item == TechTree.FURNITURE;
+            case 3: return item == TechTree.FURNITURE || item == TechTree.BRASS_FURNITURE;
+            default: return item == TechTree.RIFLE_SIGHT;
         }
+    }
+
+    /** Which gun the parts in the slots make: 0 musket, 1 pistol, 2 Baker rifle, -1 nothing. */
+    static int gun(Item barrel, Item wood, Item lock, Item fittings, Item sight) {
+        if (lock != TechTree.FLINTLOCK) return -1;
+        if (barrel == TechTree.BARREL && wood == TechTree.STOCK && fittings == TechTree.FURNITURE
+                && sight == Items.AIR) return 0;
+        if (barrel == TechTree.SHORT_BARREL && wood == TechTree.PISTOL_GRIP && fittings == TechTree.FURNITURE
+                && sight == Items.AIR) return 1;
+        if (barrel == TechTree.RIFLED_BARREL && wood == TechTree.RIFLE_STOCK && fittings == TechTree.BRASS_FURNITURE
+                && sight == TechTree.RIFLE_SIGHT) return 2;
+        return -1;
     }
 
     public ContainerGunBench(InventoryPlayer inventory, World world, BlockPos pos) {
         this.world = world;
         this.owner = inventory.player;
         this.pos = pos;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             final int index = i;
-            addSlotToContainer(new Slot(parts, i, 17 + i * 24, 35) {
+            addSlotToContainer(new Slot(parts, i, 14 + i * 20, 35) {
                 @Override
                 public boolean isItemValid(ItemStack stack) {
                     return fits(index, stack.getItem());
@@ -56,7 +70,7 @@ public class ContainerGunBench extends Container {
 
             @Override
             public ItemStack onTake(EntityPlayer player, ItemStack stack) {
-                for (int i = 0; i < 4; i++) parts.decrStackSize(i, 1);
+                for (int i = 0; i < 5; i++) parts.decrStackSize(i, 1);
                 return stack;
             }
         });
@@ -70,17 +84,12 @@ public class ContainerGunBench extends Container {
 
     private void update() {
         if (world.isRemote) return; // the server decides and sends the result
-        Item barrel = parts.getStackInSlot(0).getItem(), wood = parts.getStackInSlot(1).getItem();
-        boolean rest = parts.getStackInSlot(2).getItem() == TechTree.FLINTLOCK
-                && parts.getStackInSlot(3).getItem() == TechTree.FURNITURE;
-        boolean creative = owner.capabilities.isCreativeMode;
+        int gun = gun(parts.getStackInSlot(0).getItem(), parts.getStackInSlot(1).getItem(),
+                parts.getStackInSlot(2).getItem(), parts.getStackInSlot(3).getItem(), parts.getStackInSlot(4).getItem());
         ItemStack out = ItemStack.EMPTY;
-        if (rest && barrel == TechTree.BARREL && wood == TechTree.STOCK && (creative || Research.hasMusket(owner))) {
-            out = new ItemStack(TechTree.MUSKET);
-        }
-        if (rest && barrel == TechTree.SHORT_BARREL && wood == TechTree.PISTOL_GRIP
-                && (creative || Research.hasPistol(owner))) {
-            out = new ItemStack(TechTree.PISTOL);
+        if (gun >= 0 && (owner.capabilities.isCreativeMode || Research.has(owner, gun))) {
+            Item[] guns = {TechTree.MUSKET, TechTree.PISTOL, TechTree.BAKER};
+            out = new ItemStack(guns[gun]);
         }
         result.setInventorySlotContents(0, out);
         detectAndSendChanges();
@@ -104,9 +113,9 @@ public class ContainerGunBench extends Container {
         if (slot == null || !slot.getHasStack()) return ItemStack.EMPTY;
         ItemStack stack = slot.getStack();
         ItemStack copy = stack.copy();
-        if (index < 5) {
-            if (!mergeItemStack(stack, 5, 41, index == 4)) return ItemStack.EMPTY;
-        } else if (!mergeItemStack(stack, 0, 4, false)) {
+        if (index < 6) {
+            if (!mergeItemStack(stack, 6, 42, index == 5)) return ItemStack.EMPTY;
+        } else if (!mergeItemStack(stack, 0, 5, false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) slot.putStack(ItemStack.EMPTY);

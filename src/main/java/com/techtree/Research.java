@@ -59,6 +59,9 @@ public class Research {
 
     private static int value(Item item) {
         if (item == TechTree.BARREL) return 5;
+        if (item == TechTree.SHORT_BARREL) return 4;
+        if (item == TechTree.SHORT_BARREL_BLANK || item == TechTree.PISTOL_GRIP) return 2;
+        if (item == TechTree.HOT_SHORT_BARREL_BLANK) return 1;
         if (item == TechTree.BLACK_POWDER || item == TechTree.LEAD_BALL || item == TechTree.FLINTLOCK) return 3;
         if (item == TechTree.CARTRIDGE || item == TechTree.BARREL_BLANK || item == TechTree.STOCK
                 || item == TechTree.FURNITURE) return 2;
@@ -78,6 +81,10 @@ public class Research {
         add(player, points);
     }
 
+    private static boolean isBarrel(ItemStack stack) {
+        return stack.getItem() == TechTree.BARREL || stack.getItem() == TechTree.SHORT_BARREL;
+    }
+
     @SubscribeEvent
     public static void crafted(PlayerEvent.ItemCraftedEvent e) {
         made(e.player, e.crafting);
@@ -91,8 +98,8 @@ public class Research {
     @SubscribeEvent
     public static void forged(AnvilRepairEvent e) {
         // some Forge builds pass the anvil stacks in a different order, so look at both
-        if (e.getItemResult().getItem() == TechTree.BARREL) made(e.getEntityPlayer(), e.getItemResult());
-        else if (e.getItemInput().getItem() == TechTree.BARREL) made(e.getEntityPlayer(), e.getItemInput());
+        if (isBarrel(e.getItemResult())) made(e.getEntityPlayer(), e.getItemResult());
+        else if (isBarrel(e.getItemInput())) made(e.getEntityPlayer(), e.getItemInput());
     }
 
     @SubscribeEvent

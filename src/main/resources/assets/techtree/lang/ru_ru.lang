@@ -19,3 +19,7 @@ item.techtree.flintlock.name=Кремнёвый замок
 item.techtree.furniture.name=Фурнитура и шомпол
 tile.techtree.gun_bench.name=Оружейный верстак
 msg.techtree.points=+%s очк. исследования (всего %s)
+item.techtree.short_barrel_blank.name=Заготовка короткого ствола
+item.techtree.hot_short_barrel_blank.name=Раскалённая короткая заготовка
+item.techtree.short_barrel.name=Короткий ствол
+item.techtree.pistol_grip.name=Пистолетная рукоять

@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.5")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.6")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -39,6 +39,10 @@ public class TechTree {
     public static final Item STOCK = item("stock");
     public static final Item FLINTLOCK = item("flintlock");
     public static final Item FURNITURE = item("furniture");
+    public static final Item SHORT_BARREL_BLANK = item("short_barrel_blank");
+    public static final Item HOT_SHORT_BARREL_BLANK = item("hot_short_barrel_blank").setMaxStackSize(1);
+    public static final Item SHORT_BARREL = item("short_barrel");
+    public static final Item PISTOL_GRIP = item("pistol_grip");
     public static final Block GUN_BENCH = new BlockGunBench();
 
     @Mod.Instance(ID)
@@ -58,7 +62,8 @@ public class TechTree {
 
     private static Item[] plainItems() {
         return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
-                BARREL, STOCK, FLINTLOCK, FURNITURE, MUSKET};
+                BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
+                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET};
     }
 
     @Mod.EventHandler
@@ -72,6 +77,7 @@ public class TechTree {
         if (e.getSide().isClient()) TechTreeKeys.register();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
         GameRegistry.addSmelting(BARREL_BLANK, new ItemStack(HOT_BARREL_BLANK), 0.5F);
+        GameRegistry.addSmelting(SHORT_BARREL_BLANK, new ItemStack(HOT_SHORT_BARREL_BLANK), 0.4F);
         GameRegistry.addSmelting(LEAD_ORE, new ItemStack(LEAD_INGOT), 0.7F);
     }
 

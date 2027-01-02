@@ -31,7 +31,7 @@ public class ContainerGunBench extends Container {
         switch (slot) {
             case 0: return item == TechTree.BARREL || item == TechTree.SHORT_BARREL || item == TechTree.RIFLED_BARREL;
             case 1: return item == TechTree.STOCK || item == TechTree.PISTOL_GRIP || item == TechTree.RIFLE_STOCK;
-            case 2: return item == TechTree.FLINTLOCK;
+            case 2: return item == TechTree.FLINTLOCK || item == TechTree.PERCUSSION_LOCK;
             case 3: return item == TechTree.FURNITURE || item == TechTree.BRASS_FURNITURE;
             default: return item == TechTree.RIFLE_SIGHT;
         }
@@ -39,6 +39,10 @@ public class ContainerGunBench extends Container {
 
     /** Which gun the parts in the slots make: 0 musket, 1 pistol, 2 Baker rifle, -1 nothing. */
     static int gun(Item barrel, Item wood, Item lock, Item fittings, Item sight) {
+        if (lock == TechTree.PERCUSSION_LOCK) {
+            return barrel == TechTree.RIFLED_BARREL && wood == TechTree.STOCK && fittings == TechTree.FURNITURE
+                    && sight == TechTree.RIFLE_SIGHT ? 3 : -1;
+        }
         if (lock != TechTree.FLINTLOCK) return -1;
         if (barrel == TechTree.BARREL && wood == TechTree.STOCK && fittings == TechTree.FURNITURE
                 && sight == Items.AIR) return 0;
@@ -88,7 +92,7 @@ public class ContainerGunBench extends Container {
                 parts.getStackInSlot(2).getItem(), parts.getStackInSlot(3).getItem(), parts.getStackInSlot(4).getItem());
         ItemStack out = ItemStack.EMPTY;
         if (gun >= 0 && (owner.capabilities.isCreativeMode || Research.has(owner, gun))) {
-            Item[] guns = {TechTree.MUSKET, TechTree.PISTOL, TechTree.BAKER};
+            Item[] guns = {TechTree.MUSKET, TechTree.PISTOL, TechTree.BAKER, TechTree.MINIE};
             out = new ItemStack(guns[gun]);
         }
         result.setInventorySlotContents(0, out);

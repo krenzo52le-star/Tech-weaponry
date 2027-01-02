@@ -14,8 +14,8 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 /** Personal research points. Kept in the persisted player data, so death does not reset them. */
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class Research {
-    public static final int[] COSTS = {50, 40, 150};
-    public static final String[] KEYS = {"musket", "pistol", "baker"};
+    public static final int[] COSTS = {50, 40, 150, 250};
+    public static final String[] KEYS = {"musket", "pistol", "baker", "minie"};
     private static final int FIRST_TIME_BONUS = 10;
 
     private static NBTTagCompound data(EntityPlayer player) {
@@ -53,8 +53,8 @@ public class Research {
     public static void research(EntityPlayer player, int gun) {
         if (gun < 0 || gun >= KEYS.length) return;
         NBTTagCompound data = data(player);
-        // the pistol and the rifle both grow out of the musket
-        boolean open = gun == 0 || data.getBoolean(KEYS[0]);
+        // pistol and Baker grow out of the musket, the Minie out of the Baker
+        boolean open = gun == 0 || data.getBoolean(KEYS[gun == 3 ? 2 : 0]);
         if (open && !data.getBoolean(KEYS[gun]) && data.getInteger("points") >= COSTS[gun]) {
             data.setInteger("points", data.getInteger("points") - COSTS[gun]);
             data.setBoolean(KEYS[gun], true);

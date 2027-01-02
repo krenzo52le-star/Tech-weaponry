@@ -24,7 +24,7 @@ public class GuiTechTree extends GuiScreen {
 
     private int nation = 1;
     private boolean dragging;
-    private int selected = 1; // 0 nothing, 1 musket, 2 pistol, 3 Baker rifle
+    private int selected = 1; // 0 nothing, 1 musket, 2 pistol, 3 Baker rifle, 4 Minie rifle
     private float zoom = 1F, panX = 0, panY = 0;
     private int lastX, lastY;
 
@@ -77,6 +77,14 @@ public class GuiTechTree extends GuiScreen {
                     arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                     continue;
                 }
+                if (nation == 1 && c == 0 && r == 2) {
+                    card(x, y, selected == 4, Net.has(3));
+                    icon("minie_rifle", x + 18, y + 3, 64, 16);
+                    fontRenderer.drawString("Минье 1851", x + 50 - fontRenderer.getStringWidth("Минье 1851") / 2, y + 21,
+                            Net.has(3) ? 0xFFFFFF : 0x8A9AA0);
+                    arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
+                    continue;
+                }
                 if (r < ROWS - 1) arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                 if (nation == 1 && c == 0 && r == 0) {
                     card(x, y, selected == 1, Net.has(0));
@@ -97,7 +105,7 @@ public class GuiTechTree extends GuiScreen {
         ItemStack hover = ItemStack.EMPTY;
         if (nation == 1 && selected > 0) {
             int gun = selected - 1;
-            String[] titles = {"Шарлевиль 1717", "Пистолет An XIII", "Винтовка Бейкера"};
+            String[] titles = {"Шарлевиль 1717", "Пистолет An XIII", "Винтовка Бейкера", "Винтовка Минье"};
             fontRenderer.drawString(titles[gun], px + 6, y0 + 5, 0xE0A95A);
             for (int i = 0; i < PAGES.length; i++) {
                 int x = px + 3 + i * 42;
@@ -118,7 +126,7 @@ public class GuiTechTree extends GuiScreen {
                 fontRenderer.drawString(">", x + 2, y + 14, 0x8FD6C0);
                 if (slot(rows[r].out, x + 11, y + 9, mx, my)) hover = rows[r].out;
             }
-            if (page == 1 && gun != 2) {
+            if (page == 1 && gun < 2) {
                 // shaped recipe of the bench itself
                 ItemStack i = new ItemStack(Items.IRON_INGOT), w = new ItemStack(Blocks.PLANKS);
                 ItemStack[] grid = {i, i, i, w, new ItemStack(Blocks.CRAFTING_TABLE), w, w, ItemStack.EMPTY, w};
@@ -134,9 +142,10 @@ public class GuiTechTree extends GuiScreen {
             RenderHelper.disableStandardItemLighting();
             int cost = Research.COSTS[gun];
             boolean done = Net.has(gun);
-            boolean closed = gun > 0 && !Net.has(0);
+            int before = gun == 3 ? 2 : 0;
+            boolean closed = gun > 0 && !Net.has(before);
             boolean enough = !closed && Net.points >= cost;
-            String label = done ? "Исследовано" : closed ? "Сначала Шарлевиль" : "Исследовать: " + cost;
+            String label = done ? "Исследовано" : closed ? (gun == 3 ? "Сначала Бейкер" : "Сначала Шарлевиль") : "Исследовать: " + cost;
             drawRect(px + 4, y1 - 15, width - 10, y1 - 3, done ? 0xFF21433D : enough ? 0xFF2E6B5C : 0xFF2A2F33);
             fontRenderer.drawString(label, px + 65 - fontRenderer.getStringWidth(label) / 2, y1 - 13,
                     done || enough ? 0x8FD6C0 : 0x6A777D);
@@ -183,6 +192,7 @@ public class GuiTechTree extends GuiScreen {
     private static Row[] rows(int page, int gun) {
         boolean pistol = gun == 1;
         if (gun == 2) return rifleRows(page);
+        if (gun == 3) return minieRows(page);
         ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
         ItemStack stick = new ItemStack(Items.STICK);
         if (page == 0 && pistol) {
@@ -259,6 +269,35 @@ public class GuiTechTree extends GuiScreen {
                     one(TechTree.LEATHER_PATCH))};
     }
 
+    private static Row[] minieRows(int page) {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
+        if (page == 0) {
+            return new Row[] {
+                new Row("Ствол: наковальня", one(TechTree.RIFLED_BARREL), one(TechTree.BARREL),
+                        one(TechTree.RIFLING_TOOL)),
+                new Row("Ложа", one(TechTree.STOCK), new ItemStack(Blocks.PLANKS, 4, 5)),
+                new Row("Капсюльный замок", one(TechTree.PERCUSSION_LOCK), one(TechTree.FLINTLOCK), iron),
+                new Row("Фурнитура", one(TechTree.FURNITURE), new ItemStack(Items.IRON_NUGGET, 2),
+                        new ItemStack(Items.STICK, 2))};
+        }
+        if (page == 1) {
+            return new Row[] {
+                new Row("Прицел", one(TechTree.RIFLE_SIGHT), nugget, nugget),
+                new Row("Замок кремнёвый", one(TechTree.FLINTLOCK), new ItemStack(Items.FLINT), iron,
+                        new ItemStack(Items.IRON_NUGGET, 2)),
+                new Row("Сборка на верстаке", one(TechTree.MINIE), one(TechTree.RIFLED_BARREL), one(TechTree.STOCK),
+                        one(TechTree.PERCUSSION_LOCK), one(TechTree.FURNITURE), one(TechTree.RIFLE_SIGHT))};
+        }
+        return new Row[] {
+            new Row("Капсюли", new ItemStack(TechTree.PERCUSSION_CAP, 8), nugget, one(TechTree.BLACK_POWDER)),
+            new Row("Пули Минье", new ItemStack(TechTree.MINIE_BALL, 6), one(TechTree.LEAD_INGOT),
+                    one(TechTree.LEAD_INGOT)),
+            new Row("Порох", new ItemStack(TechTree.BLACK_POWDER, 4), one(TechTree.SALTPETER), one(TechTree.SALTPETER),
+                    one(TechTree.SULFUR), new ItemStack(Items.COAL, 1, 1)),
+            new Row("Патрон Минье", one(TechTree.MINIE_CARTRIDGE), new ItemStack(Items.PAPER),
+                    one(TechTree.BLACK_POWDER), one(TechTree.MINIE_BALL), one(TechTree.PERCUSSION_CAP))};
+    }
+
     /** Draws an item slot and tells whether the mouse is over it. */
     private boolean slot(ItemStack stack, int x, int y, int mx, int my) {
         drawRect(x, y, x + 17, y + 17, 0xFF101A1E);
@@ -301,6 +340,8 @@ public class GuiTechTree extends GuiScreen {
                     && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = 2;
             if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W
                     && wy >= NODE_Y + ROW && wy < NODE_Y + ROW + NODE_H) selected = 3;
+            if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W
+                    && wy >= NODE_Y + 2 * ROW && wy < NODE_Y + 2 * ROW + NODE_H) selected = 4;
         }
     }
 

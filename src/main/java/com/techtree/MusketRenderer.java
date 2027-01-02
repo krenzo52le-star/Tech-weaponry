@@ -61,6 +61,8 @@ public class MusketRenderer {
 
     private static final Gun BAKER = new Gun("baker_", 0.62F, -2.54F, 8.33F, -0.1F, 9.56F, 2.23F, 9.71F,
             new Vec3d(1.25, -1.15, -0.35));
+    private static final Gun MINIE = new Gun("minie_", 0.62F, -7F, 7.66F, -2.95F, 8.51F, -1.75F, 8.05F,
+            new Vec3d(1.25, -1.15, -0.35));
     /** 0 = from the hip, 1 = looking down the sights; previous and current tick. */
     private static float aim, lastAim;
 
@@ -72,7 +74,7 @@ public class MusketRenderer {
         boolean aiming = false;
         if (player != null && player.isSneaking()) {
             ItemStack stack = player.getHeldItemMainhand();
-            if (stack.getItem() == TechTree.BAKER) {
+            if (stack.getItem() == TechTree.BAKER || stack.getItem() == TechTree.MINIE) {
                 NBTTagCompound tag = stack.getTagCompound();
                 aiming = tag == null || tag.getByte("action") != ItemMusket.RELOAD;
             }
@@ -93,13 +95,14 @@ public class MusketRenderer {
         variants(TechTree.MUSKET, MUSKET);
         variants(TechTree.PISTOL, PISTOL);
         variants(TechTree.BAKER, BAKER);
+        variants(TechTree.MINIE, MINIE);
     }
 
     private static void variants(Item item, Gun gun) {
         ResourceLocation[] all = new ResourceLocation[PARTS.length + 1];
         all[0] = item.getRegistryName();
         for (int i = 0; i < PARTS.length; i++) all[i + 1] = gun.part(PARTS[i]);
-        if (gun == BAKER) {
+        if (gun == BAKER || gun == MINIE) { // greased patch or percussion cap
             all = Arrays.copyOf(all, all.length + 1);
             all[all.length - 1] = gun.part("patch");
         }
@@ -112,17 +115,18 @@ public class MusketRenderer {
         AbstractClientPlayer player = mc.player;
         ItemStack stack = player.getHeldItemMainhand();
         boolean pistol = stack.getItem() == TechTree.PISTOL;
-        boolean rifle = stack.getItem() == TechTree.BAKER;
+        boolean minie = stack.getItem() == TechTree.MINIE;
+        boolean rifle = minie || stack.getItem() == TechTree.BAKER;
         if (!pistol && !rifle && stack.getItem() != TechTree.MUSKET) return;
-        Gun gun = pistol ? PISTOL : rifle ? BAKER : MUSKET;
+        Gun gun = pistol ? PISTOL : minie ? MINIE : rifle ? BAKER : MUSKET;
         NBTTagCompound tag = stack.getTagCompound();
         int action = tag == null ? ItemMusket.NONE : tag.getByte("action");
         boolean loaded = tag != null && tag.getBoolean("loaded");
         // a musket needs both hands, a pistol leaves the off hand alone until it is busy
         if (event.getHand() == EnumHand.MAIN_HAND || !pistol || action != ItemMusket.NONE) event.setCanceled(true);
         if (event.getHand() != EnumHand.MAIN_HAND || player.isInvisible()) return;
-        float[][] reload = pistol ? PistolFrames.RELOAD : rifle ? BakerFrames.RELOAD : MusketFrames.RELOAD;
-        float[][] fire = pistol ? PistolFrames.FIRE : rifle ? BakerFrames.FIRE : MusketFrames.FIRE;
+        float[][] reload = pistol ? PistolFrames.RELOAD : minie ? MinieFrames.RELOAD : rifle ? BakerFrames.RELOAD : MusketFrames.RELOAD;
+        float[][] fire = pistol ? PistolFrames.FIRE : minie ? MinieFrames.FIRE : rifle ? BakerFrames.FIRE : MusketFrames.FIRE;
         float[] f;
         if (action == ItemMusket.NONE) {
             // idle: loaded = end of the reload, empty = end of the shot
@@ -135,7 +139,7 @@ public class MusketRenderer {
         if (rifle && action != ItemMusket.RELOAD) {
             float a = lastAim + (aim - lastAim) * event.getPartialTicks();
             f = f.clone(); // sample() may hand out the keyframe itself
-            for (int i = 1; i <= 12; i++) f[i] += BakerFrames.AIM[i] * a;
+            for (int i = 1; i <= 12; i++) f[i] += (minie ? MinieFrames.AIM : BakerFrames.AIM)[i] * a;
         }
 
         GlStateManager.pushMatrix();

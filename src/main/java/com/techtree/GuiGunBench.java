@@ -38,9 +38,10 @@ public class GuiGunBench extends GuiContainer {
             fontRenderer.drawString(LABELS[i], 22 + i * 20 - w / 2, 24, 0x8A9AA0);
         }
         net.minecraft.item.Item barrel = inventorySlots.getSlot(0).getStack().getItem();
-        int gun = barrel == TechTree.RIFLED_BARREL ? 2 : barrel == TechTree.SHORT_BARREL ? 1 : 0;
+        boolean cap = inventorySlots.getSlot(2).getStack().getItem() == TechTree.PERCUSSION_LOCK;
+        int gun = cap ? 3 : barrel == TechTree.RIFLED_BARREL ? 2 : barrel == TechTree.SHORT_BARREL ? 1 : 0;
         if (Net.has(gun) || mc.player.capabilities.isCreativeMode) {
-            fontRenderer.drawString(gun == 2 ? "Пятый слот: прицел" : "Ствол, дерево, замок, фурнитура", 8, 58, 0x8A9AA0);
+            fontRenderer.drawString(gun >= 2 ? "Пятый слот: прицел" : "Ствол, дерево, замок, фурнитура", 8, 58, 0x8A9AA0);
         } else {
             fontRenderer.drawString("Не исследовано: открой древо (K)", 8, 58, 0xE06A5A);
         }

@@ -26,7 +26,8 @@ import net.minecraft.world.WorldServer;
 /** Right click: fire if loaded, otherwise reload. The state lives in NBT so the client can animate it. */
 public class ItemMusket extends Item {
     public static final int NONE = 0, RELOAD = 1, FIRE = 2;
-    private static final int SHOT_TICK = 3;
+    private int shotTick = 3; // a flintlock needs a moment to light the charge
+    private boolean percussion;
     private double range = 80, aimedSpread = -1;
     private boolean rifle;
 
@@ -52,7 +53,15 @@ public class ItemMusket extends Item {
         return this;
     }
 
+    /** Percussion lock: fires almost at once and takes Minie cartridges. */
+    public ItemMusket asPercussion() {
+        this.percussion = true;
+        this.shotTick = 1;
+        return this;
+    }
+
     private Item ammo() {
+        if (percussion) return TechTree.MINIE_CARTRIDGE;
         return rifle ? TechTree.RIFLE_CARTRIDGE : TechTree.CARTRIDGE;
     }
 
@@ -77,7 +86,8 @@ public class ItemMusket extends Item {
                 } else if (player.capabilities.isCreativeMode || findCartridge(player) >= 0) {
                     start(tag, RELOAD, world);
                 } else {
-                    player.sendStatusMessage(new TextComponentTranslation(rifle ? "msg.techtree.no_rifle_ammo" : "msg.techtree.no_ammo"), true);
+                    player.sendStatusMessage(new TextComponentTranslation(percussion ? "msg.techtree.no_minie_ammo"
+                        : rifle ? "msg.techtree.no_rifle_ammo" : "msg.techtree.no_ammo"), true);
                 }
             }
         }
@@ -110,7 +120,7 @@ public class ItemMusket extends Item {
             }
         } else {
             if (t == 1) sound(player, SoundEvents.ITEM_FLINTANDSTEEL_USE, 1F, 0.8F);
-            if (t == SHOT_TICK && tag.getBoolean("loaded")) {
+            if (t == shotTick && tag.getBoolean("loaded")) {
                 shoot((WorldServer) world, player);
                 tag.setBoolean("loaded", false);
             }

@@ -37,3 +37,5 @@ item.techtree.percussion_cap.name=Percussion Cap
 item.techtree.percussion_lock.name=Percussion Lock
 item.techtree.minie_ball.name=Minie Ball
 item.techtree.minie_cartridge.name=Minie Cartridge
+item.techtree.minie_rifle.name=Minie Rifle 1851
+msg.techtree.no_minie_ammo=No Minie cartridges

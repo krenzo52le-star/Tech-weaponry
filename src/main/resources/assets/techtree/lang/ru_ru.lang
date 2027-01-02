@@ -37,3 +37,5 @@ item.techtree.percussion_cap.name=Капсюль
 item.techtree.percussion_lock.name=Капсюльный замок
 item.techtree.minie_ball.name=Пуля Минье
 item.techtree.minie_cartridge.name=Патрон Минье
+item.techtree.minie_rifle.name=Винтовка Минье 1851
+msg.techtree.no_minie_ammo=Нет патронов Минье

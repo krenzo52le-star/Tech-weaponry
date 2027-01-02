@@ -67,6 +67,9 @@ public class Research {
         if (item == TechTree.PERCUSSION_LOCK) return 5;
         if (item == TechTree.MINIE_BALL || item == TechTree.MINIE_CARTRIDGE) return 3;
         if (item == TechTree.PERCUSSION_CAP) return 1;
+        if (item == TechTree.NEEDLE_BOLT) return 5;
+        if (item == TechTree.NEEDLE) return 2;
+        if (item == TechTree.NEEDLE_CARTRIDGE) return 3;
         if (item == TechTree.RIFLE_STOCK || item == TechTree.BRASS_FURNITURE) return 4;
         if (item == TechTree.RIFLING_TOOL || item == TechTree.RIFLE_SIGHT || item == TechTree.RIFLE_CARTRIDGE) return 2;
         if (item == TechTree.LEATHER_PATCH) return 1;

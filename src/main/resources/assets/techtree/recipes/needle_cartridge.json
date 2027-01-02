@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "minecraft:paper"}, {"item": "minecraft:paper"}, {"item": "techtree:black_powder"}, {"item": "techtree:lead_ball"}, {"item": "techtree:percussion_cap"}], "result": {"item": "techtree:needle_cartridge", "count": 1}}

@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.12")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.13")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -54,6 +54,10 @@ public class TechTree {
     public static final Item PERCUSSION_LOCK = item("percussion_lock");
     public static final Item MINIE_BALL = item("minie_ball");
     public static final Item MINIE_CARTRIDGE = item("minie_cartridge");
+    public static final Item NEEDLE_BOLT = item("needle_bolt");
+    // the needle burns out with use
+    public static final Item NEEDLE = item("needle").setMaxStackSize(1).setMaxDamage(24);
+    public static final Item NEEDLE_CARTRIDGE = item("needle_cartridge");
     public static final Block GUN_BENCH = new BlockGunBench();
 
     @Mod.Instance(ID)
@@ -85,7 +89,8 @@ public class TechTree {
                 BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
                 HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL, BAKER, MINIE, RIFLING_TOOL, RIFLED_BARREL,
                 RIFLE_STOCK, BRASS_FURNITURE, RIFLE_SIGHT, LEATHER_PATCH, RIFLE_CARTRIDGE,
-                PERCUSSION_CAP, PERCUSSION_LOCK, MINIE_BALL, MINIE_CARTRIDGE};
+                PERCUSSION_CAP, PERCUSSION_LOCK, MINIE_BALL, MINIE_CARTRIDGE,
+                NEEDLE_BOLT, NEEDLE, NEEDLE_CARTRIDGE};
     }
 
     @Mod.EventHandler

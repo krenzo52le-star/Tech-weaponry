@@ -3,6 +3,7 @@ package com.techtree;
 import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
@@ -133,7 +134,11 @@ public class ItemMusket extends Item {
                 hit = r.hitVec;
             }
         }
-        if (target != null) target.attackEntityFrom(DamageSource.causePlayerDamage(player), 14F);
+        if (target != null && target.attackEntityFrom(DamageSource.causePlayerDamage(player), 14F)
+                && target instanceof IMob) {
+            // hitting a monster gives points, killing it gives more
+            Research.add(player, ((EntityLivingBase) target).getHealth() <= 0 ? 8 : 3);
+        }
         if (target != null || block != null) {
             world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, hit.x, hit.y, hit.z, 8, 0.05, 0.05, 0.05, 0.02);
         }

@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.4")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.5")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -64,6 +64,7 @@ public class TechTree {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent e) {
         GameRegistry.registerWorldGenerator(new OreGenerator(), 0);
+        Net.register();
     }
 
     @Mod.EventHandler

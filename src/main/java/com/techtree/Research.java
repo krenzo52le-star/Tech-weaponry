@@ -1,0 +1,102 @@
+package com.techtree;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.event.entity.player.AnvilRepairEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+
+/** Personal research points. Kept in the persisted player data, so death does not reset them. */
+@Mod.EventBusSubscriber(modid = TechTree.ID)
+public class Research {
+    public static final int MUSKET_COST = 50;
+    private static final int FIRST_TIME_BONUS = 10;
+
+    private static NBTTagCompound data(EntityPlayer player) {
+        NBTTagCompound root = player.getEntityData();
+        NBTTagCompound persisted = root.getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
+        root.setTag(EntityPlayer.PERSISTED_NBT_TAG, persisted);
+        NBTTagCompound data = persisted.getCompoundTag(TechTree.ID);
+        persisted.setTag(TechTree.ID, data);
+        return data;
+    }
+
+    public static boolean hasMusket(EntityPlayer player) {
+        return data(player).getBoolean("musket");
+    }
+
+    public static void sync(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP) {
+            NBTTagCompound data = data(player);
+            Net.CHANNEL.sendTo(new Net.Sync(data.getInteger("points"), data.getBoolean("musket")),
+                    (EntityPlayerMP) player);
+        }
+    }
+
+    public static void add(EntityPlayer player, int points) {
+        if (player.world.isRemote) return;
+        NBTTagCompound data = data(player);
+        data.setInteger("points", data.getInteger("points") + points);
+        player.sendStatusMessage(new TextComponentTranslation("msg.techtree.points", points,
+                data.getInteger("points")), true);
+        sync(player);
+    }
+
+    /** Called on the server when the player presses the button in the tech tree. */
+    public static void researchMusket(EntityPlayer player) {
+        NBTTagCompound data = data(player);
+        if (!data.getBoolean("musket") && data.getInteger("points") >= MUSKET_COST) {
+            data.setInteger("points", data.getInteger("points") - MUSKET_COST);
+            data.setBoolean("musket", true);
+        }
+        sync(player);
+    }
+
+    private static int value(Item item) {
+        if (item == TechTree.BARREL) return 5;
+        if (item == TechTree.BLACK_POWDER || item == TechTree.LEAD_BALL || item == TechTree.FLINTLOCK) return 3;
+        if (item == TechTree.CARTRIDGE || item == TechTree.BARREL_BLANK || item == TechTree.STOCK
+                || item == TechTree.FURNITURE) return 2;
+        if (item == TechTree.LEAD_INGOT || item == TechTree.HOT_BARREL_BLANK) return 1;
+        return 0;
+    }
+
+    private static void made(EntityPlayer player, ItemStack stack) {
+        if (player.world.isRemote || stack.isEmpty()) return;
+        int points = value(stack.getItem());
+        if (points == 0) return;
+        String first = "made_" + stack.getItem().getRegistryName().getPath();
+        if (!data(player).getBoolean(first)) {
+            data(player).setBoolean(first, true);
+            points += FIRST_TIME_BONUS;
+        }
+        add(player, points);
+    }
+
+    @SubscribeEvent
+    public static void crafted(PlayerEvent.ItemCraftedEvent e) {
+        made(e.player, e.crafting);
+    }
+
+    @SubscribeEvent
+    public static void smelted(PlayerEvent.ItemSmeltedEvent e) {
+        made(e.player, e.smelting);
+    }
+
+    @SubscribeEvent
+    public static void forged(AnvilRepairEvent e) {
+        // some Forge builds pass the anvil stacks in a different order, so look at both
+        if (e.getItemResult().getItem() == TechTree.BARREL) made(e.getEntityPlayer(), e.getItemResult());
+        else if (e.getItemInput().getItem() == TechTree.BARREL) made(e.getEntityPlayer(), e.getItemInput());
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        sync(e.player);
+    }
+}

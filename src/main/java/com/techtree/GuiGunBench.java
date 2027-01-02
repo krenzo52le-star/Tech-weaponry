@@ -38,7 +38,11 @@ public class GuiGunBench extends GuiContainer {
             int w = fontRenderer.getStringWidth(LABELS[i]);
             fontRenderer.drawString(LABELS[i], 25 + i * 24 - w / 2, 24, 0x8A9AA0);
         }
-        fontRenderer.drawString(names[0] + ", " + names[1].toLowerCase() + ", " + names[2].toLowerCase()
-                + ", фурнитура", 8, 58, 0x8A9AA0);
+        if (Net.musket || mc.player.capabilities.isCreativeMode) {
+            fontRenderer.drawString(names[0] + ", " + names[1].toLowerCase() + ", " + names[2].toLowerCase()
+                    + ", фурнитура", 8, 58, 0x8A9AA0);
+        } else {
+            fontRenderer.drawString("Не исследовано: открой древо (K)", 8, 58, 0xE06A5A);
+        }
     }
 }

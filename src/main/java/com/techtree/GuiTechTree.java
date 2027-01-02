@@ -60,10 +60,10 @@ public class GuiTechTree extends GuiScreen {
                 int y = NODE_Y + r * ROW;
                 if (r < ROWS - 1) arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                 if (nation == 1 && c == 0 && r == 0) {
-                    drawRect(x, y, x + NODE_W, y + NODE_H, selected ? 0xFF8FD6C0 : 0xFF3A5058);
+                    drawRect(x, y, x + NODE_W, y + NODE_H, selected ? 0xFF8FD6C0 : Net.musket ? 0xFF3A5058 : 0xFF8A6A3A);
                     drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF21433D);
                     icon("musket_1717", x + 18, y + 3, 64, 16);
-                    fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, 0xFFFFFF);
+                    fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, Net.musket ? 0xFFFFFF : 0x8A9AA0);
                 } else {
                     drawRect(x, y, x + NODE_W, y + NODE_H, 0xFF2C3D45);
                     drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF1A262C);
@@ -112,11 +112,19 @@ public class GuiTechTree extends GuiScreen {
                 if (slot(bench, px + 71, top + 27, mx, my)) hover = bench;
             }
             RenderHelper.disableStandardItemLighting();
+            boolean enough = Net.points >= Research.MUSKET_COST;
+            String label = Net.musket ? "Исследовано"
+                    : "Исследовать: " + Research.MUSKET_COST;
+            drawRect(px + 4, y1 - 15, width - 10, y1 - 3, Net.musket ? 0xFF21433D : enough ? 0xFF2E6B5C : 0xFF2A2F33);
+            fontRenderer.drawString(label, px + 65 - fontRenderer.getStringWidth(label) / 2, y1 - 13,
+                    Net.musket || enough ? 0x8FD6C0 : 0x6A777D);
         } else {
             fontRenderer.drawSplitString(nation == 1 ? "Выбери технологию" : "Пока пусто",
                     px + 6, y0 + 6, 118, 0x8A9AA0);
         }
-        fontRenderer.drawString("Колесо: масштаб   ЛКМ: двигать   Esc: закрыть", 8, height - 12, 0x8A9AA0);
+        String points = "Очки: " + Net.points;
+        fontRenderer.drawString(points, width - 8 - fontRenderer.getStringWidth(points), height - 12, 0xE0A95A);
+        fontRenderer.drawString("Колесо: масштаб   ЛКМ: двигать", 8, height - 12, 0x8A9AA0);
         super.drawScreen(mx, my, pt);
         if (!hover.isEmpty()) renderToolTip(hover, mx, my);
     }
@@ -197,6 +205,10 @@ public class GuiTechTree extends GuiScreen {
         super.mouseClicked(x, y, button);
         if (button != 0) return;
         int px = right() + 4;
+        if (nation == 1 && selected && !Net.musket && x >= px + 4 && x < width - 10
+                && y >= height - 33 && y < height - 21) {
+            Net.CHANNEL.sendToServer(new Net.Request());
+        }
         if (nation == 1 && selected && y >= 48 && y < 60 && x >= px + 3 && x < px + 129) {
             page = (x - px - 3) / 42;
         }

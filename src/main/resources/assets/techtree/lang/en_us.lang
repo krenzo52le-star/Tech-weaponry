@@ -18,3 +18,4 @@ item.techtree.stock.name=Musket Stock
 item.techtree.flintlock.name=Flintlock
 item.techtree.furniture.name=Fittings and Ramrod
 tile.techtree.gun_bench.name=Gunsmith Bench
+msg.techtree.points=+%s research points (total %s)

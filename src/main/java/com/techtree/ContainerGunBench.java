@@ -15,6 +15,7 @@ import net.minecraft.world.World;
 /** Four part slots and the assembled weapon. Like a crafting table it keeps nothing after closing. */
 public class ContainerGunBench extends Container {
     private final World world;
+    private final EntityPlayer owner;
     private final BlockPos pos;
     private final InventoryCraftResult result = new InventoryCraftResult();
     private final InventoryBasic parts = new InventoryBasic("gun_bench", false, 4) {
@@ -31,6 +32,7 @@ public class ContainerGunBench extends Container {
 
     public ContainerGunBench(InventoryPlayer inventory, World world, BlockPos pos) {
         this.world = world;
+        this.owner = inventory.player;
         this.pos = pos;
         for (int i = 0; i < 4; i++) {
             final Item part = needed()[i];
@@ -62,7 +64,8 @@ public class ContainerGunBench extends Container {
     }
 
     private void update() {
-        boolean complete = true;
+        if (world.isRemote) return; // the server decides and sends the result
+        boolean complete = owner.capabilities.isCreativeMode || Research.hasMusket(owner);
         for (int i = 0; i < 4; i++) complete &= parts.getStackInSlot(i).getItem() == needed()[i];
         result.setInventorySlotContents(0, complete ? new ItemStack(TechTree.MUSKET) : ItemStack.EMPTY);
         detectAndSendChanges();

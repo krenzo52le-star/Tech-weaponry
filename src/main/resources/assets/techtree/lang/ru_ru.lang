@@ -18,3 +18,4 @@ item.techtree.stock.name=Ложа мушкета
 item.techtree.flintlock.name=Кремнёвый замок
 item.techtree.furniture.name=Фурнитура и шомпол
 tile.techtree.gun_bench.name=Оружейный верстак
+msg.techtree.points=+%s очк. исследования (всего %s)

@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.7")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.8")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -43,6 +43,13 @@ public class TechTree {
     public static final Item HOT_SHORT_BARREL_BLANK = item("hot_short_barrel_blank").setMaxStackSize(1);
     public static final Item SHORT_BARREL = item("short_barrel");
     public static final Item PISTOL_GRIP = item("pistol_grip");
+    public static final Item RIFLING_TOOL = item("rifling_tool").setMaxStackSize(1).setMaxDamage(8).setFull3D();
+    public static final Item RIFLED_BARREL = item("rifled_barrel");
+    public static final Item RIFLE_STOCK = item("rifle_stock");
+    public static final Item BRASS_FURNITURE = item("brass_furniture");
+    public static final Item RIFLE_SIGHT = item("rifle_sight");
+    public static final Item LEATHER_PATCH = item("leather_patch");
+    public static final Item RIFLE_CARTRIDGE = item("rifle_cartridge");
     public static final Block GUN_BENCH = new BlockGunBench();
 
     @Mod.Instance(ID)
@@ -66,7 +73,8 @@ public class TechTree {
     private static Item[] plainItems() {
         return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
                 BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
-                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL};
+                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL, RIFLING_TOOL, RIFLED_BARREL,
+                RIFLE_STOCK, BRASS_FURNITURE, RIFLE_SIGHT, LEATHER_PATCH, RIFLE_CARTRIDGE};
     }
 
     @Mod.EventHandler

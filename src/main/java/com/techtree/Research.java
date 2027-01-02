@@ -67,6 +67,10 @@ public class Research {
     }
 
     private static int value(Item item) {
+        if (item == TechTree.RIFLED_BARREL) return 8;
+        if (item == TechTree.RIFLE_STOCK || item == TechTree.BRASS_FURNITURE) return 4;
+        if (item == TechTree.RIFLING_TOOL || item == TechTree.RIFLE_SIGHT || item == TechTree.RIFLE_CARTRIDGE) return 2;
+        if (item == TechTree.LEATHER_PATCH) return 1;
         if (item == TechTree.BARREL) return 5;
         if (item == TechTree.SHORT_BARREL) return 4;
         if (item == TechTree.SHORT_BARREL_BLANK || item == TechTree.PISTOL_GRIP) return 2;
@@ -91,7 +95,8 @@ public class Research {
     }
 
     private static boolean isBarrel(ItemStack stack) {
-        return stack.getItem() == TechTree.BARREL || stack.getItem() == TechTree.SHORT_BARREL;
+        return stack.getItem() == TechTree.BARREL || stack.getItem() == TechTree.SHORT_BARREL
+                || stack.getItem() == TechTree.RIFLED_BARREL;
     }
 
     @SubscribeEvent

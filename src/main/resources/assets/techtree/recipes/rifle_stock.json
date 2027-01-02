@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "PPP",
+  " LP"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:planks",
+   "data": 5
+  },
+  "L": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "item": "techtree:rifle_stock"
+ }
+}

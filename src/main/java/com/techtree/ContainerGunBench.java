@@ -26,8 +26,13 @@ public class ContainerGunBench extends Container {
         }
     };
 
-    static Item[] needed() {
-        return new Item[] {TechTree.BARREL, TechTree.STOCK, TechTree.FLINTLOCK, TechTree.FURNITURE};
+    private static boolean fits(int slot, Item item) {
+        switch (slot) {
+            case 0: return item == TechTree.BARREL || item == TechTree.SHORT_BARREL;
+            case 1: return item == TechTree.STOCK || item == TechTree.PISTOL_GRIP;
+            case 2: return item == TechTree.FLINTLOCK;
+            default: return item == TechTree.FURNITURE;
+        }
     }
 
     public ContainerGunBench(InventoryPlayer inventory, World world, BlockPos pos) {
@@ -35,11 +40,11 @@ public class ContainerGunBench extends Container {
         this.owner = inventory.player;
         this.pos = pos;
         for (int i = 0; i < 4; i++) {
-            final Item part = needed()[i];
+            final int index = i;
             addSlotToContainer(new Slot(parts, i, 17 + i * 24, 35) {
                 @Override
                 public boolean isItemValid(ItemStack stack) {
-                    return stack.getItem() == part;
+                    return fits(index, stack.getItem());
                 }
             });
         }
@@ -65,9 +70,19 @@ public class ContainerGunBench extends Container {
 
     private void update() {
         if (world.isRemote) return; // the server decides and sends the result
-        boolean complete = owner.capabilities.isCreativeMode || Research.hasMusket(owner);
-        for (int i = 0; i < 4; i++) complete &= parts.getStackInSlot(i).getItem() == needed()[i];
-        result.setInventorySlotContents(0, complete ? new ItemStack(TechTree.MUSKET) : ItemStack.EMPTY);
+        Item barrel = parts.getStackInSlot(0).getItem(), wood = parts.getStackInSlot(1).getItem();
+        boolean rest = parts.getStackInSlot(2).getItem() == TechTree.FLINTLOCK
+                && parts.getStackInSlot(3).getItem() == TechTree.FURNITURE;
+        boolean creative = owner.capabilities.isCreativeMode;
+        ItemStack out = ItemStack.EMPTY;
+        if (rest && barrel == TechTree.BARREL && wood == TechTree.STOCK && (creative || Research.hasMusket(owner))) {
+            out = new ItemStack(TechTree.MUSKET);
+        }
+        if (rest && barrel == TechTree.SHORT_BARREL && wood == TechTree.PISTOL_GRIP
+                && (creative || Research.hasPistol(owner))) {
+            out = new ItemStack(TechTree.PISTOL);
+        }
+        result.setInventorySlotContents(0, out);
         detectAndSendChanges();
     }
 

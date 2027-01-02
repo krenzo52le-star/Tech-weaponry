@@ -23,7 +23,8 @@ public class GuiTechTree extends GuiScreen {
     private int page;
 
     private int nation = 1;
-    private boolean selected = true, dragging;
+    private boolean dragging;
+    private int selected = 1; // 0 nothing, 1 musket, 2 pistol
     private float zoom = 1F, panX = 0, panY = 0;
     private int lastX, lastY;
 
@@ -58,10 +59,19 @@ public class GuiTechTree extends GuiScreen {
             int x = NODE_X + c * COL_W;
             for (int r = 0; r < ROWS; r++) {
                 int y = NODE_Y + r * ROW;
+                if (nation == 1 && c == 1 && r == 0) {
+                    // side branch: a horizontal link from the musket to the pistol
+                    drawRect(x - COL_W + NODE_W, y + 15, x, y + 17, 0xFF5F7F8A);
+                    card(x, y, selected == 2, Net.pistol);
+                    icon("pistol_an13", x + 34, y + 3, 32, 16);
+                    fontRenderer.drawString("An XIII", x + 50 - fontRenderer.getStringWidth("An XIII") / 2, y + 21,
+                            Net.pistol ? 0xFFFFFF : 0x8A9AA0);
+                    arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
+                    continue;
+                }
                 if (r < ROWS - 1) arrow(x + NODE_W / 2, y + NODE_H, y + ROW);
                 if (nation == 1 && c == 0 && r == 0) {
-                    drawRect(x, y, x + NODE_W, y + NODE_H, selected ? 0xFF8FD6C0 : Net.musket ? 0xFF3A5058 : 0xFF8A6A3A);
-                    drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF21433D);
+                    card(x, y, selected == 1, Net.musket);
                     icon("musket_1717", x + 18, y + 3, 64, 16);
                     fontRenderer.drawString("Шарлевиль 1717", x + 8, y + 21, Net.musket ? 0xFFFFFF : 0x8A9AA0);
                 } else {
@@ -77,8 +87,9 @@ public class GuiTechTree extends GuiScreen {
         int px = right() + 4;
         drawRect(px, y0, width - 6, y1, 0xFF1A262C);
         ItemStack hover = ItemStack.EMPTY;
-        if (nation == 1 && selected) {
-            fontRenderer.drawString("Шарлевиль 1717", px + 6, y0 + 5, 0xE0A95A);
+        if (nation == 1 && selected > 0) {
+            boolean pistol = selected == 2;
+            fontRenderer.drawString(pistol ? "Пистолет An XIII" : "Шарлевиль 1717", px + 6, y0 + 5, 0xE0A95A);
             for (int i = 0; i < PAGES.length; i++) {
                 int x = px + 3 + i * 42;
                 drawRect(x, y0 + 16, x + 40, y0 + 28, i == page ? 0xFF21433D : 0xFF101A1E);
@@ -86,7 +97,7 @@ public class GuiTechTree extends GuiScreen {
                         i == page ? 0x8FD6C0 : 0x8A9AA0);
             }
             RenderHelper.enableGUIStandardItemLighting();
-            Row[] rows = rows(page);
+            Row[] rows = rows(page, pistol);
             for (int r = 0; r < rows.length; r++) {
                 int y = y0 + 31 + r * 28;
                 fontRenderer.drawString(rows[r].label, px + 6, y, 0x8A9AA0);
@@ -112,12 +123,14 @@ public class GuiTechTree extends GuiScreen {
                 if (slot(bench, px + 71, top + 27, mx, my)) hover = bench;
             }
             RenderHelper.disableStandardItemLighting();
-            boolean enough = Net.points >= Research.MUSKET_COST;
-            String label = Net.musket ? "Исследовано"
-                    : "Исследовать: " + Research.MUSKET_COST;
-            drawRect(px + 4, y1 - 15, width - 10, y1 - 3, Net.musket ? 0xFF21433D : enough ? 0xFF2E6B5C : 0xFF2A2F33);
+            int cost = pistol ? Research.PISTOL_COST : Research.MUSKET_COST;
+            boolean done = pistol ? Net.pistol : Net.musket;
+            boolean closed = pistol && !Net.musket;
+            boolean enough = !closed && Net.points >= cost;
+            String label = done ? "Исследовано" : closed ? "Сначала Шарлевиль" : "Исследовать: " + cost;
+            drawRect(px + 4, y1 - 15, width - 10, y1 - 3, done ? 0xFF21433D : enough ? 0xFF2E6B5C : 0xFF2A2F33);
             fontRenderer.drawString(label, px + 65 - fontRenderer.getStringWidth(label) / 2, y1 - 13,
-                    Net.musket || enough ? 0x8FD6C0 : 0x6A777D);
+                    done || enough ? 0x8FD6C0 : 0x6A777D);
         } else {
             fontRenderer.drawSplitString(nation == 1 ? "Выбери технологию" : "Пока пусто",
                     px + 6, y0 + 6, 118, 0x8A9AA0);
@@ -127,6 +140,11 @@ public class GuiTechTree extends GuiScreen {
         fontRenderer.drawString("Колесо: масштаб   ЛКМ: двигать", 8, height - 12, 0x8A9AA0);
         super.drawScreen(mx, my, pt);
         if (!hover.isEmpty()) renderToolTip(hover, mx, my);
+    }
+
+    private void card(int x, int y, boolean active, boolean researched) {
+        drawRect(x, y, x + NODE_W, y + NODE_H, active ? 0xFF8FD6C0 : researched ? 0xFF3A5058 : 0xFF8A6A3A);
+        drawRect(x + 1, y + 1, x + NODE_W - 1, y + NODE_H - 1, 0xFF21433D);
     }
 
     // vertical link with an arrow head, from the bottom of one card to the top of the next
@@ -153,9 +171,25 @@ public class GuiTechTree extends GuiScreen {
         return new ItemStack(item);
     }
 
-    private static Row[] rows(int page) {
+    private static Row[] rows(int page, boolean pistol) {
         ItemStack iron = new ItemStack(Items.IRON_INGOT), nugget = new ItemStack(Items.IRON_NUGGET);
         ItemStack stick = new ItemStack(Items.STICK);
+        if (page == 0 && pistol) {
+            return new Row[] {
+                new Row("Ствол: наковальня", one(TechTree.SHORT_BARREL), one(TechTree.HOT_SHORT_BARREL_BLANK), stick),
+                new Row("Рукоять (наискось)", one(TechTree.PISTOL_GRIP), new ItemStack(Blocks.PLANKS, 2, 5)),
+                new Row("Замок", one(TechTree.FLINTLOCK), new ItemStack(Items.FLINT), iron,
+                        new ItemStack(Items.IRON_NUGGET, 2)),
+                new Row("Фурнитура", one(TechTree.FURNITURE), new ItemStack(Items.IRON_NUGGET, 2),
+                        new ItemStack(Items.STICK, 2)),
+                new Row("Сборка на верстаке", one(TechTree.PISTOL), one(TechTree.SHORT_BARREL),
+                        one(TechTree.PISTOL_GRIP), one(TechTree.FLINTLOCK), one(TechTree.FURNITURE))};
+        }
+        if (page == 1 && pistol) {
+            return new Row[] {
+                new Row("Заготовка", one(TechTree.SHORT_BARREL_BLANK), new ItemStack(Items.IRON_INGOT, 2)),
+                new Row("Печь", one(TechTree.HOT_SHORT_BARREL_BLANK), one(TechTree.SHORT_BARREL_BLANK))};
+        }
         if (page == 0) {
             return new Row[] {
                 new Row("Ствол: наковальня", one(TechTree.BARREL), one(TechTree.HOT_BARREL_BLANK), stick),
@@ -205,21 +239,22 @@ public class GuiTechTree extends GuiScreen {
         super.mouseClicked(x, y, button);
         if (button != 0) return;
         int px = right() + 4;
-        if (nation == 1 && selected && !Net.musket && x >= px + 4 && x < width - 10
-                && y >= height - 33 && y < height - 21) {
-            Net.CHANNEL.sendToServer(new Net.Request());
+        if (nation == 1 && selected > 0 && x >= px + 4 && x < width - 10 && y >= height - 33 && y < height - 21) {
+            Net.CHANNEL.sendToServer(new Net.Request(selected == 2));
         }
-        if (nation == 1 && selected && y >= 48 && y < 60 && x >= px + 3 && x < px + 129) {
+        if (nation == 1 && selected > 0 && y >= 48 && y < 60 && x >= px + 3 && x < px + 129) {
             page = (x - px - 3) / 42;
         }
         int tw = (width - 12) / 3;
         if (y >= 6 && y < 28) {
             nation = MathHelper.clamp((x - 6) / tw, 0, 2);
-            zoom = 1F; panX = panY = 0; selected = false;
+            zoom = 1F; panX = panY = 0; selected = 0;
         } else if (inCanvas(x, y)) {
             dragging = true; lastX = x; lastY = y;
             float wx = (x - 6 - panX) / zoom, wy = (y - 32 - panY) / zoom;
-            if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = true;
+            if (nation == 1 && wx >= NODE_X && wx < NODE_X + NODE_W && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = 1;
+            if (nation == 1 && wx >= NODE_X + COL_W && wx < NODE_X + COL_W + NODE_W
+                    && wy >= NODE_Y && wy < NODE_Y + NODE_H) selected = 2;
         }
     }
 

@@ -26,8 +26,22 @@ import net.minecraft.world.WorldServer;
 /** Right click: fire if loaded, otherwise reload. The state lives in NBT so the client can animate it. */
 public class ItemMusket extends Item {
     public static final int NONE = 0, RELOAD = 1, FIRE = 2;
-    private static final int RELOAD_TICKS = 210, FIRE_TICKS = 18, SHOT_TICK = 3;
+    private static final int SHOT_TICK = 3;
     private static final double RANGE = 80;
+
+    private final float damage;
+    private final double spread;
+    private final int reloadTicks, fireTicks;
+    /** Ticks of: half cock, bite, powder in pan, charge, ramrod twice, full cock. */
+    private final int[] sounds;
+
+    public ItemMusket(float damage, double spread, int reloadTicks, int fireTicks, int[] sounds) {
+        this.damage = damage;
+        this.spread = spread;
+        this.reloadTicks = reloadTicks;
+        this.fireTicks = fireTicks;
+        this.sounds = sounds;
+    }
 
     public static NBTTagCompound tag(ItemStack stack) {
         if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
@@ -72,12 +86,12 @@ public class ItemMusket extends Item {
             return;
         }
         if (action == RELOAD) {
-            if (t == 28) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.6F, 1.4F);
-            if (t == 54) sound(player, SoundEvents.BLOCK_CLOTH_BREAK, 0.6F, 1.6F);
-            if (t == 68 || t == 108) sound(player, SoundEvents.BLOCK_SAND_PLACE, 0.5F, 1.5F);
-            if (t == 150 || t == 163) sound(player, SoundEvents.BLOCK_METAL_HIT, 0.7F, 1.2F);
-            if (t == 196) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.8F, 0.8F);
-            if (t >= RELOAD_TICKS) {
+            if (t == sounds[0]) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.6F, 1.4F);
+            if (t == sounds[1]) sound(player, SoundEvents.BLOCK_CLOTH_BREAK, 0.6F, 1.6F);
+            if (t == sounds[2] || t == sounds[3]) sound(player, SoundEvents.BLOCK_SAND_PLACE, 0.5F, 1.5F);
+            if (t == sounds[4] || t == sounds[5]) sound(player, SoundEvents.BLOCK_METAL_HIT, 0.7F, 1.2F);
+            if (t == sounds[6]) sound(player, SoundEvents.BLOCK_LEVER_CLICK, 0.8F, 0.8F);
+            if (t >= reloadTicks) {
                 tag.setBoolean("loaded", takeCartridge(player));
                 tag.setByte("action", (byte) NONE);
             }
@@ -87,7 +101,7 @@ public class ItemMusket extends Item {
                 shoot((WorldServer) world, player);
                 tag.setBoolean("loaded", false);
             }
-            if (t >= FIRE_TICKS) tag.setByte("action", (byte) NONE);
+            if (t >= fireTicks) tag.setByte("action", (byte) NONE);
         }
     }
 
@@ -111,11 +125,11 @@ public class ItemMusket extends Item {
         p.world.playSound(null, p.posX, p.posY, p.posZ, s, SoundCategory.PLAYERS, volume, pitch);
     }
 
-    private static void shoot(WorldServer world, EntityPlayer player) {
+    private void shoot(WorldServer world, EntityPlayer player) {
         Vec3d eye = player.getPositionEyes(1F);
         // smoothbore: a little random spread
-        Vec3d dir = player.getLookVec().add(world.rand.nextGaussian() * 0.012,
-                world.rand.nextGaussian() * 0.012, world.rand.nextGaussian() * 0.012).normalize();
+        Vec3d dir = player.getLookVec().add(world.rand.nextGaussian() * spread,
+                world.rand.nextGaussian() * spread, world.rand.nextGaussian() * spread).normalize();
         Vec3d end = eye.add(dir.scale(RANGE));
         RayTraceResult block = world.rayTraceBlocks(eye, end, false, true, false);
         if (block != null) end = block.hitVec;
@@ -134,7 +148,7 @@ public class ItemMusket extends Item {
                 hit = r.hitVec;
             }
         }
-        if (target != null && target.attackEntityFrom(DamageSource.causePlayerDamage(player), 14F)
+        if (target != null && target.attackEntityFrom(DamageSource.causePlayerDamage(player), damage)
                 && target instanceof IMob) {
             // hitting a monster gives points, killing it gives more
             Research.add(player, ((EntityLivingBase) target).getHealth() <= 0 ? 8 : 3);

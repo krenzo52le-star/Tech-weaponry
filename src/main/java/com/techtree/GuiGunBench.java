@@ -33,14 +33,13 @@ public class GuiGunBench extends GuiContainer {
     @Override
     protected void drawGuiContainerForegroundLayer(int mx, int my) {
         fontRenderer.drawString("Оружейный верстак", 8, 8, 0xE0A95A);
-        String[] names = {"Ствол", "Ложа", "Замок", "Фурн."};
         for (int i = 0; i < 4; i++) {
             int w = fontRenderer.getStringWidth(LABELS[i]);
             fontRenderer.drawString(LABELS[i], 25 + i * 24 - w / 2, 24, 0x8A9AA0);
         }
-        if (Net.musket || mc.player.capabilities.isCreativeMode) {
-            fontRenderer.drawString(names[0] + ", " + names[1].toLowerCase() + ", " + names[2].toLowerCase()
-                    + ", фурнитура", 8, 58, 0x8A9AA0);
+        boolean pistol = inventorySlots.getSlot(0).getStack().getItem() == TechTree.SHORT_BARREL;
+        if ((pistol ? Net.pistol : Net.musket) || mc.player.capabilities.isCreativeMode) {
+            fontRenderer.drawString("Ствол, дерево, замок, фурнитура", 8, 58, 0x8A9AA0);
         } else {
             fontRenderer.drawString("Не исследовано: открой древо (K)", 8, 58, 0xE06A5A);
         }

@@ -19,14 +19,14 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.6")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.7")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
     public static final CreativeTabs TAB = new TechTreeTab();
     public static final Item SULFUR = new Item().setRegistryName(ID, "sulfur").setTranslationKey(ID + ".sulfur")
             .setCreativeTab(TAB);
-    public static final Item MUSKET = new ItemMusket().setRegistryName(ID, "charleville_1717")
+    public static final Item MUSKET = new ItemMusket(14F, 0.012, 210, 18, new int[] {28, 54, 68, 108, 150, 163, 196}).setRegistryName(ID, "charleville_1717")
             .setTranslationKey(ID + ".charleville_1717").setMaxStackSize(1).setCreativeTab(TAB);
     public static final Item SALTPETER = item("saltpeter");
     public static final Item BLACK_POWDER = item("black_powder");
@@ -48,6 +48,9 @@ public class TechTree {
     @Mod.Instance(ID)
     public static TechTree instance;
 
+    public static final Item PISTOL = new ItemMusket(9F, 0.035, 130, 14, new int[] {18, 34, 42, 62, 89, 99, 120})
+            .setRegistryName(ID, "pistol_an13").setTranslationKey(ID + ".pistol_an13").setMaxStackSize(1)
+            .setCreativeTab(TAB);
     public static final Block SULFUR_ORE = new BlockModOre("sulfur_ore", SULFUR);
     public static final Block SALTPETER_ORE = new BlockModOre("saltpeter_ore", SALTPETER);
     public static final Block LEAD_ORE = new BlockModOre("lead_ore", null);
@@ -63,7 +66,7 @@ public class TechTree {
     private static Item[] plainItems() {
         return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
                 BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
-                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET};
+                HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL};
     }
 
     @Mod.EventHandler

@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 /** Personal research points. Kept in the persisted player data, so death does not reset them. */
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class Research {
-    public static final int MUSKET_COST = 50;
+    public static final int MUSKET_COST = 50, PISTOL_COST = 40;
     private static final int FIRST_TIME_BONUS = 10;
 
     private static NBTTagCompound data(EntityPlayer player) {
@@ -30,10 +30,15 @@ public class Research {
         return data(player).getBoolean("musket");
     }
 
+    public static boolean hasPistol(EntityPlayer player) {
+        return data(player).getBoolean("pistol");
+    }
+
     public static void sync(EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
             NBTTagCompound data = data(player);
-            Net.CHANNEL.sendTo(new Net.Sync(data.getInteger("points"), data.getBoolean("musket")),
+            Net.CHANNEL.sendTo(new Net.Sync(data.getInteger("points"), data.getBoolean("musket"),
+                    data.getBoolean("pistol")),
                     (EntityPlayerMP) player);
         }
     }
@@ -48,11 +53,15 @@ public class Research {
     }
 
     /** Called on the server when the player presses the button in the tech tree. */
-    public static void researchMusket(EntityPlayer player) {
+    public static void research(EntityPlayer player, boolean pistol) {
         NBTTagCompound data = data(player);
-        if (!data.getBoolean("musket") && data.getInteger("points") >= MUSKET_COST) {
-            data.setInteger("points", data.getInteger("points") - MUSKET_COST);
-            data.setBoolean("musket", true);
+        String key = pistol ? "pistol" : "musket";
+        int cost = pistol ? PISTOL_COST : MUSKET_COST;
+        // the pistol is a side branch of the musket
+        boolean open = !pistol || data.getBoolean("musket");
+        if (open && !data.getBoolean(key) && data.getInteger("points") >= cost) {
+            data.setInteger("points", data.getInteger("points") - cost);
+            data.setBoolean(key, true);
         }
         sync(player);
     }

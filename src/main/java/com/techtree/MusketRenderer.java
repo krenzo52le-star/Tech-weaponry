@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHand;
@@ -23,18 +24,47 @@ import net.minecraftforge.fml.relauncher.Side;
 @Mod.EventBusSubscriber(modid = TechTree.ID, value = Side.CLIENT)
 public class MusketRenderer {
     private static final String[] PARTS = {"body", "cock", "frizzen", "rod", "cart"};
-    private static final float SCALE = 0.68F;
 
-    private static ResourceLocation part(String name) {
-        return new ResourceLocation(TechTree.ID, "musket_" + name);
+    /** Everything that differs between the two guns. */
+    private static final class Gun {
+        final String prefix;
+        final float scale, gripX, gripY, cockX, cockY, panX, panY;
+        final Vec3d rightShoulder;
+
+        Gun(String prefix, float scale, float gripX, float gripY, float cockX, float cockY,
+            float panX, float panY, Vec3d rightShoulder) {
+            this.prefix = prefix;
+            this.scale = scale;
+            this.gripX = gripX;
+            this.gripY = gripY;
+            this.cockX = cockX;
+            this.cockY = cockY;
+            this.panX = panX;
+            this.panY = panY;
+            this.rightShoulder = rightShoulder;
+        }
+
+        ResourceLocation part(String name) {
+            return new ResourceLocation(TechTree.ID, prefix + name);
+        }
     }
+
+    private static final Gun MUSKET = new Gun("musket_", 0.68F, -6F, 7.4F, -3.05F, 8.25F, -0.2F, 8.9F,
+            new Vec3d(1.25, -1.15, -0.35));
+    private static final Gun PISTOL = new Gun("pistol_", 0.5F, -1.15F, 5.3F, 4.55F, 8.24F, 8.79F, 8.85F,
+            new Vec3d(1.2, -0.95, -0.4));
 
     @SubscribeEvent
     public static void models(ModelRegistryEvent e) {
+        variants(TechTree.MUSKET, MUSKET);
+        variants(TechTree.PISTOL, PISTOL);
+    }
+
+    private static void variants(Item item, Gun gun) {
         ResourceLocation[] all = new ResourceLocation[PARTS.length + 1];
-        all[0] = TechTree.MUSKET.getRegistryName();
-        for (int i = 0; i < PARTS.length; i++) all[i + 1] = part(PARTS[i]);
-        ModelLoader.registerItemVariants(TechTree.MUSKET, all);
+        all[0] = item.getRegistryName();
+        for (int i = 0; i < PARTS.length; i++) all[i + 1] = gun.part(PARTS[i]);
+        ModelLoader.registerItemVariants(item, all);
     }
 
     @SubscribeEvent
@@ -42,20 +72,24 @@ public class MusketRenderer {
         Minecraft mc = Minecraft.getMinecraft();
         AbstractClientPlayer player = mc.player;
         ItemStack stack = player.getHeldItemMainhand();
-        if (stack.getItem() != TechTree.MUSKET) return;
-        event.setCanceled(true); // the musket takes both hands
-        if (event.getHand() != EnumHand.MAIN_HAND || player.isInvisible()) return;
-
+        boolean pistol = stack.getItem() == TechTree.PISTOL;
+        if (!pistol && stack.getItem() != TechTree.MUSKET) return;
+        Gun gun = pistol ? PISTOL : MUSKET;
         NBTTagCompound tag = stack.getTagCompound();
         int action = tag == null ? ItemMusket.NONE : tag.getByte("action");
         boolean loaded = tag != null && tag.getBoolean("loaded");
+        // a musket needs both hands, a pistol leaves the off hand alone until it is busy
+        if (event.getHand() == EnumHand.MAIN_HAND || !pistol || action != ItemMusket.NONE) event.setCanceled(true);
+        if (event.getHand() != EnumHand.MAIN_HAND || player.isInvisible()) return;
+        float[][] reload = pistol ? PistolFrames.RELOAD : MusketFrames.RELOAD;
+        float[][] fire = pistol ? PistolFrames.FIRE : MusketFrames.FIRE;
         float[] f;
         if (action == ItemMusket.NONE) {
             // idle: loaded = end of the reload, empty = end of the shot
-            f = MusketFrames.sample(loaded ? MusketFrames.RELOAD : MusketFrames.FIRE, 999F);
+            f = MusketFrames.sample(loaded ? reload : fire, 999F);
         } else {
             float t = mc.world.getTotalWorldTime() - tag.getLong("start") + event.getPartialTicks();
-            f = MusketFrames.sample(action == ItemMusket.RELOAD ? MusketFrames.RELOAD : MusketFrames.FIRE, t);
+            f = MusketFrames.sample(action == ItemMusket.RELOAD ? reload : fire, t);
         }
 
         GlStateManager.pushMatrix();
@@ -63,8 +97,9 @@ public class MusketRenderer {
         GlStateManager.enableRescaleNormal();
         GlStateManager.color(1F, 1F, 1F, 1F);
 
-        arm(mc, player, new Vec3d(f[7], f[8], f[9]), new Vec3d(1.25, -1.15, -0.35), true);
-        arm(mc, player, new Vec3d(f[10], f[11], f[12]), new Vec3d(-1.0, -1.25, -0.3), false);
+        arm(mc, player, new Vec3d(f[7], f[8], f[9]), gun.rightShoulder, true);
+        // the idle pistol is held in one hand
+        if (!pistol || action != ItemMusket.NONE) arm(mc, player, new Vec3d(f[10], f[11], f[12]), new Vec3d(-1.0, -1.25, -0.3), false);
 
         mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         GlStateManager.pushMatrix();
@@ -72,21 +107,21 @@ public class MusketRenderer {
         GlStateManager.rotate(f[4], 0F, 1F, 0F);
         GlStateManager.rotate(f[5], 1F, 0F, 0F);
         GlStateManager.rotate(f[6], 0F, 0F, 1F);
-        GlStateManager.scale(SCALE, SCALE, SCALE);
+        GlStateManager.scale(gun.scale, gun.scale, gun.scale);
         GlStateManager.rotate(90F, 0F, 1F, 0F);
-        // move the grip point (-6, 7.4, 8) of the model to the origin
-        GlStateManager.translate(14F / 16F, 0.6F / 16F, 0F);
-        draw(mc, stack, "body", 0F, 0F, 0F, 0F, 0F);
-        draw(mc, stack, "cock", -3.05F, 8.25F, f[13], 0F, 0F);
-        draw(mc, stack, "frizzen", -0.2F, 8.9F, f[14], 0F, 0F);
-        draw(mc, stack, "rod", 0F, 0F, 0F, f[15], f[16]);
+        // move the grip point of the model to the origin
+        GlStateManager.translate((8F - gun.gripX) / 16F, (8F - gun.gripY) / 16F, 0F);
+        draw(mc, stack, gun.part("body"), 0F, 0F, 0F, 0F, 0F);
+        draw(mc, stack, gun.part("cock"), gun.cockX, gun.cockY, f[13], 0F, 0F);
+        draw(mc, stack, gun.part("frizzen"), gun.panX, gun.panY, f[14], 0F, 0F);
+        draw(mc, stack, gun.part("rod"), 0F, 0F, 0F, f[15], f[16]);
         GlStateManager.popMatrix();
 
         if (f[17] > 0.5F) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(f[7], f[8] + 0.05F, f[9]);
-            GlStateManager.scale(SCALE, SCALE, SCALE);
-            draw(mc, stack, "cart", 0F, 0F, 0F, 0F, 0F);
+            GlStateManager.scale(gun.scale, gun.scale, gun.scale);
+            draw(mc, stack, gun.part("cart"), 0F, 0F, 0F, 0F, 0F);
             GlStateManager.popMatrix();
         }
         GlStateManager.disableRescaleNormal();
@@ -94,10 +129,10 @@ public class MusketRenderer {
     }
 
     /** Draws one model part, rotated around a pivot (model units) and shifted. */
-    private static void draw(Minecraft mc, ItemStack stack, String name, float px, float py,
+    private static void draw(Minecraft mc, ItemStack stack, ResourceLocation part, float px, float py,
                              float angle, float dx, float dy) {
         IBakedModel model = mc.getRenderItem().getItemModelMesher().getModelManager()
-                .getModel(new ModelResourceLocation(part(name), "inventory"));
+                .getModel(new ModelResourceLocation(part, "inventory"));
         GlStateManager.pushMatrix();
         GlStateManager.translate(dx / 16F, dy / 16F, 0F);
         if (angle != 0F) {

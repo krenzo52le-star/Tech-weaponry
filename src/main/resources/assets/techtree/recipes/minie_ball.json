@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "techtree:lead_ingot"
+  },
+  {
+   "item": "techtree:lead_ingot"
+  }
+ ],
+ "result": {
+  "item": "techtree:minie_ball",
+  "count": 6
+ }
+}

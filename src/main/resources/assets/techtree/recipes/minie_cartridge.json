@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "minecraft:paper"
+  },
+  {
+   "item": "techtree:black_powder"
+  },
+  {
+   "item": "techtree:minie_ball"
+  },
+  {
+   "item": "techtree:percussion_cap"
+  }
+ ],
+ "result": {
+  "item": "techtree:minie_cartridge",
+  "count": 1
+ }
+}

@@ -33,3 +33,7 @@ item.techtree.leather_patch.name=Leather Patch
 item.techtree.rifle_cartridge.name=Rifle Cartridge
 item.techtree.baker_rifle.name=Baker Rifle
 msg.techtree.no_rifle_ammo=No rifle cartridges
+item.techtree.percussion_cap.name=Percussion Cap
+item.techtree.percussion_lock.name=Percussion Lock
+item.techtree.minie_ball.name=Minie Ball
+item.techtree.minie_cartridge.name=Minie Cartridge

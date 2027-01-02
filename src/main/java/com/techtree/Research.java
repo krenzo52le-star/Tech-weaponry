@@ -64,6 +64,9 @@ public class Research {
 
     private static int value(Item item) {
         if (item == TechTree.RIFLED_BARREL) return 8;
+        if (item == TechTree.PERCUSSION_LOCK) return 5;
+        if (item == TechTree.MINIE_BALL || item == TechTree.MINIE_CARTRIDGE) return 3;
+        if (item == TechTree.PERCUSSION_CAP) return 1;
         if (item == TechTree.RIFLE_STOCK || item == TechTree.BRASS_FURNITURE) return 4;
         if (item == TechTree.RIFLING_TOOL || item == TechTree.RIFLE_SIGHT || item == TechTree.RIFLE_CARTRIDGE) return 2;
         if (item == TechTree.LEATHER_PATCH) return 1;

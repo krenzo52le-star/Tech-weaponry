@@ -33,3 +33,7 @@ item.techtree.leather_patch.name=Кожаный пластырь
 item.techtree.rifle_cartridge.name=Винтовочный патрон
 item.techtree.baker_rifle.name=Винтовка Бейкера
 msg.techtree.no_rifle_ammo=Нет винтовочных патронов
+item.techtree.percussion_cap.name=Капсюль
+item.techtree.percussion_lock.name=Капсюльный замок
+item.techtree.minie_ball.name=Пуля Минье
+item.techtree.minie_cartridge.name=Патрон Минье

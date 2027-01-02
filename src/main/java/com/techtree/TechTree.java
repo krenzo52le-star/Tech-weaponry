@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.OreDictionary;
 
-@Mod(modid = TechTree.ID, name = "TechTree", version = "0.9")
+@Mod(modid = TechTree.ID, name = "TechTree", version = "0.10")
 @Mod.EventBusSubscriber(modid = TechTree.ID)
 public class TechTree {
     public static final String ID = "techtree";
@@ -50,6 +50,10 @@ public class TechTree {
     public static final Item RIFLE_SIGHT = item("rifle_sight");
     public static final Item LEATHER_PATCH = item("leather_patch");
     public static final Item RIFLE_CARTRIDGE = item("rifle_cartridge");
+    public static final Item PERCUSSION_CAP = item("percussion_cap");
+    public static final Item PERCUSSION_LOCK = item("percussion_lock");
+    public static final Item MINIE_BALL = item("minie_ball");
+    public static final Item MINIE_CARTRIDGE = item("minie_cartridge");
     public static final Block GUN_BENCH = new BlockGunBench();
 
     @Mod.Instance(ID)
@@ -77,7 +81,8 @@ public class TechTree {
         return new Item[] {SULFUR, SALTPETER, BLACK_POWDER, LEAD_INGOT, LEAD_BALL, CARTRIDGE, BARREL_BLANK, HOT_BARREL_BLANK,
                 BARREL, STOCK, FLINTLOCK, FURNITURE, SHORT_BARREL_BLANK,
                 HOT_SHORT_BARREL_BLANK, SHORT_BARREL, PISTOL_GRIP, MUSKET, PISTOL, BAKER, RIFLING_TOOL, RIFLED_BARREL,
-                RIFLE_STOCK, BRASS_FURNITURE, RIFLE_SIGHT, LEATHER_PATCH, RIFLE_CARTRIDGE};
+                RIFLE_STOCK, BRASS_FURNITURE, RIFLE_SIGHT, LEATHER_PATCH, RIFLE_CARTRIDGE,
+                PERCUSSION_CAP, PERCUSSION_LOCK, MINIE_BALL, MINIE_CARTRIDGE};
     }
 
     @Mod.EventHandler
